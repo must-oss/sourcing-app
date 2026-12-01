@@ -328,9 +328,12 @@
       <div class="meta" id="kdMeta"></div>
       <div class="hint">💡 순위가 오르는 키워드를 <b>단계별</b>로 가립니다.
         키워드를 클릭하면 월별 수치와 홈쇼핑 편성이 펼쳐집니다.
-        <a href="#" id="kdHelpOpen" style="font-weight:600">단계·배수 읽는 법 ▸</a></div>
+        <a href="#" id="kdHelpOpen" class="admonly" style="font-weight:600">단계·배수 읽는 법 ▸</a></div>
 
-      <details id="kdHelp" style="margin:0 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+      <!-- 지표 해설은 관리자만 본다 (.admonly — startApp 에서 숨긴다).
+           키워드 발굴 탭이 아직 관리자 전용이라 지금은 이중 자물쇠지만, 탭을 공개해도
+           기준·백테스트 수치는 공개되지 않게 따로 걸어둔 것이다. -->
+      <details id="kdHelp" class="admonly" style="margin:0 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
         <summary style="padding:10px 14px;cursor:pointer;font-weight:700">📖 단계·배수 읽는 법</summary>
         <div style="padding:0 14px 14px;font-size:13px;line-height:1.65">
 
@@ -513,12 +516,45 @@
               </tbody></table></div>
             <div style="margin-top:6px">
               칸마다 보는 것이 다릅니다 —
-              <b>배수</b>는 방향, <b>변동</b>은 폭(순서 무시),
+              <b>배수</b>는 방향, <b>급등</b>은 지난 한 달의 폭, <b>변동</b>은 6개월의 폭(순서 무시),
               <b>단계</b>는 끝부분 꺾임(<b>마지막 달 &lt; 두 달 전</b>이면 ⚠️ 고점·꺾임),
               <b>12개월 추이</b>는 전체 모양입니다.<br>
               <span style="color:var(--muted)">배수도 절반끼리만 비교하므로
               <code>100 200 300 | 400 500 600</code> 과 <code>300 200 100 | 600 500 400</code> 은
               배수·변동이 둘 다 같습니다. 그 차이는 단계와 꺾은선으로 봐야 합니다.</span>
+            </div>
+          </div>
+          <div style="font-weight:700;margin:16px 0 6px">급등
+            <span style="color:var(--muted);font-weight:400;font-size:12px">· 2026-12-02 추가 — 배수가 2개월 늦는 문제</span></div>
+          <div style="background:var(--band);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+            <b>배수는 한 달 급등을 3개월 평균으로 눌러버립니다.</b> 우로비콘이 그 사례입니다.
+            <div class="tablewrap" style="margin-top:6px"><table style="font-size:12px;white-space:nowrap">
+              <thead><tr><th>판정 시점</th><th class="c" style="width:120px">배수<br>(최근3÷직전3)</th>
+                <th class="c" style="width:120px">급등<br>(지난달÷직전3)</th><th>결과</th></tr></thead>
+              <tbody>
+                <tr><td>26.09 말</td><td class="c">2,887÷2,643 = <b>1.09</b></td>
+                  <td class="c" style="color:var(--brand);font-weight:700">5,210÷1,763 = 2.95</td>
+                  <td>배수로는 ➖ 라 안 보인다 · 급등으로는 373종 중 16위</td></tr>
+                <tr><td>26.10 말</td><td class="c">7,077÷2,183 = <b>3.24</b></td>
+                  <td class="c" style="color:var(--brand);font-weight:700">14,160÷2,887 = 4.91</td>
+                  <td>이때서야 배수가 켜진다 — <b>2개월 늦다</b></td></tr>
+              </tbody></table></div>
+            <div style="margin-top:6px">
+              급등월이 <b>분자의 3개월 평균에 섞이고, 한 달 뒤엔 분모에도 들어가서</b> 두 번 눌립니다.
+              급등 칸은 당월을 분모에서 빼고 한 달만 봅니다 —
+              <code>급등 = 지난달 ÷ 직전 3개월 평균</code>
+            </div>
+          </div>
+          <div style="background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0 4px">
+            <b>⚠️ 급등은 혼자 보면 안 됩니다</b><br>
+            <span style="color:var(--muted)">한 달 반짝한 것도 똑같이 올라옵니다. 방향은 배수가,
+            끝부분 꺾임은 단계가 봅니다. 그래서 급등을 <b>단계로 만들지 않고 칸으로 뒀습니다</b> —
+            단계는 배타적이라 급등으로 묶으면 우로비콘이 🌿 상승 자격을 잃습니다.</span>
+            <div style="margin-top:6px">
+              툴바의 <b>🚀 월 급등</b> 토글은 <b>급등 2.5 이상 · 당월 3,000 이상 · 경쟁 0.2 이하</b> 를 겁니다.
+              26.09 시점 16종 · 26.10 시점 20종이 걸립니다 (우로비콘 9월 11위 · 10월 8위).
+              <span style="color:var(--muted)">기저(직전 3개월 평균)가 300 미만이면 300→900 도 3배가 되므로
+              급등을 내지 않고 — 로 둡니다.</span>
             </div>
           </div>
           <div style="background:var(--soft);border-radius:8px;padding:10px 12px;margin:8px 0 4px">
@@ -572,6 +608,9 @@
           <option value="0.05">0.05 이하</option>
         </select>
         <button type="button" id="kdNewBtn" title="지난 주 명단에 없던 키워드만 보기"
+          style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+                 padding:5px 12px;font-size:13px;cursor:pointer"></button>
+        <button type="button" id="kdSpikeBtn" title="지난달 검색량이 직전 3개월 평균의 2.5배 이상인 키워드만 보기"
           style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
                  padding:5px 12px;font-size:13px;cursor:pointer"></button>
         <span class="count" id="kdCount" style="margin-left:auto"></span>
@@ -1748,6 +1787,10 @@ let KD_OFF = new Set(["flat"]);        // 기본으로 접어두는 단계
 // '이번 주 신규'만 보는 상태. 저장하지 않는다 — 다음번에 들어왔을 때
 // 줄어든 표를 보고 "키워드가 사라졌다"고 놀라지 않게 하려는 것이다.
 let KD_NEWONLY = false;
+// '월 급등'만 보는 상태. 신규 토글과 서로 배타다 — 둘을 겹치면 표가 몇 줄로
+// 줄어들어 무엇 때문에 줄었는지 알 수 없다. 이것도 저장하지 않는다.
+let KD_SPIKEONLY = false;
+const SPIKE_BADGE = "🚀";
 const NEW_BADGE = "🆕", BACK_BADGE = "↩︎";
 
 // 단계를 가르는 두 문턱 — 2026-11-26 에 드롭다운을 없애고 값을 고정했다.
@@ -1786,6 +1829,7 @@ const KD_COLS = [
   { f:"search", t:"검색량",  w:"76px",  n:1, a:"desc" },
   { f:"comp",   t:"경쟁",    w:"56px",  n:1, a:"asc"  },   // 경쟁은 낮은 순부터
   { f:"mult",   t:"배수",    w:"54px",  n:1, a:"desc" },
+  { f:"spike",  t:"급등",    w:"52px",  n:1, a:"desc" },   // 2026-12-02 — kdSpike 주석 참고
   // 아래 둘은 2026-11-26 백테스트로 근거를 잡고 넣은 칸이다. 수치는 KD_BASE_BANDS 주석에 있다.
   { f:"base",   t:"출발",    w:"66px",  n:1, a:"asc"  },   // 작은 쪽이 좋다 → 오름차순부터
   { f:"cv",     t:"변동",    w:"50px",  n:1, a:"desc" },
@@ -1812,6 +1856,7 @@ function kdVal(r, f){
     // 출발(분모)은 작은 쪽이 좋지만 '모름'을 위로 올리면 안 된다 → 모름은 맨 뒤로.
     case "base":   return (r.base === null || r.base === undefined) ? 1e12 : r.base;
     case "cv":     return (r.cv === null || r.cv === undefined) ? -1 : r.cv;
+    case "spike":  return (r.spike === null || r.spike === undefined) ? -1 : r.spike;
     default:       return r[f] || 0;        // up1w / up1m / up6m / up1y
   }
 }
@@ -1868,6 +1913,43 @@ function kdCV(a){
   const m = kdAvg(a);
   if (!(m > 0)) return null;
   return Math.sqrt(kdAvg(a.map(x => (x - m) * (x - m)))) / m;
+}
+
+// 급등 — 마지막 실측 달 / 그 직전 3개월 평균. 당월을 분모에 넣지 않는다.
+//
+// 왜 배수와 따로 두나 (2026-12-02 · 우로비콘 사례)
+//   배수(최근3평균 / 직전3평균)는 급등한 달이 분자 평균에 섞여 눌린다.
+//   한 달 더 지나면 그 달이 분모로도 들어가 더 둔해진다.
+//     우로비콘 26.09 는 1,860 -> 5,210 (2.80배) 인데
+//       9월 시점 배수  (7,8,9)2,887 / (4,5,6)2,643 = 1.09  -> flat, 못 본다
+//       9월 시점 급등  5,210 / (6,7,8)1,763        = 2.95  -> 373종 중 16위
+//     배수로는 10월 말(3.24)에야 잡혔다. 급등은 2개월 먼저 켜진다.
+//
+//   배수는 방향, 급등은 한 달의 폭이다. 급등 혼자 보면 '한 달 반짝'도 같이
+//   올라오므로 배수·단계와 함께 봐야 한다. 그래서 단계로 만들지 않고 칸으로 뒀다
+//   — 단계는 배타적이라 급등으로 묶으면 우로비콘이 '상승' 자격을 잃는다.
+//
+// 기저가 작으면 배수가 의미를 잃는다(300 -> 900 도 3배) → MIN_BASE 미만은 null.
+const KD_SPIKE_MIN_BASE = 300;
+function kdSpike(a){
+  if (!a || a.length < 13) return null;
+  const base = kdAvg(a.slice(-4, -1));          // 직전 3개월 (당월 제외)
+  if (!(base >= KD_SPIKE_MIN_BASE)) return null;
+  return a[a.length - 1] / base;
+}
+
+// '월 급등' 명단 기준 — 2026-12-02 백테스트에서 눈으로 볼 수 있는 크기가 나온 조합.
+//   급등 2.5↑ + 당월 3,000↑ + 경쟁 0.2↓  ->  26.09 시점 16종 · 26.10 시점 20종
+//   (우로비콘 9월 11위 · 10월 8위. 경쟁 조건을 빼면 26종·34종으로 늘어난다)
+//
+// 당월은 act 의 마지막 칸으로 센다. 화면의 '검색량'(r.search)은 이번 주 값이라
+// 월 지표와 기준 시점이 다르다 — 섞으면 왜 걸러졌는지 설명이 안 된다.
+const KD_SPIKE_THR = 2.5, KD_SPIKE_MIN_CUR = 3000, KD_SPIKE_MAX_COMP = 0.2;
+function kdIsSpike(spike, act, comp){
+  if (spike === null || spike < KD_SPIKE_THR) return false;
+  if (!act || act[act.length - 1] < KD_SPIKE_MIN_CUR) return false;
+  const c = parseFloat(comp);
+  return !isNaN(c) && c <= KD_SPIKE_MAX_COMP;
 }
 
 // 유망 — '3개월 뒤에 또 오를 확률'. 느낌이 아니라 백테스트로 잰 값이다.
@@ -2111,11 +2193,17 @@ function kdNewOutHtml(ex){
 }
 
 function kdBadge(r){
-  if (!r.isNew) return '';
-  const t = r.isBack ? '전에 있다 빠졌다가 이번 주 명단에 다시 올랐습니다'
-                      : '지난 주 명단에 없던 키워드입니다';
-  return '<span title="' + t + '" style="margin-left:5px;font-size:11px;'
-       + 'color:var(--brand);font-weight:700">' + (r.isBack ? BACK_BADGE : NEW_BADGE) + '</span>';
+  const b = [];
+  if (r.isNew) b.push([r.isBack ? BACK_BADGE : NEW_BADGE,
+    r.isBack ? '전에 있다 빠졌다가 이번 주 명단에 다시 올랐습니다'
+             : '지난 주 명단에 없던 키워드입니다']);
+  // 급등 배지는 '신규'와 무관하게 붙는다 — 우로비콘처럼 몇 주째 명단에 있으면서
+  // 지난달에 터진 키워드가 있다. 둘이 같이 붙는 것도 정상이다.
+  if (r.isSpike) b.push([SPIKE_BADGE,
+    '지난달 검색량이 직전 3개월 평균의 ' + r.spike.toFixed(2) + '배입니다'
+    + ' (급등 ' + KD_SPIKE_THR + ' 이상 · 경쟁 ' + KD_SPIKE_MAX_COMP + ' 이하)']);
+  return b.map(([ic, t]) => '<span title="' + t + '" style="margin-left:5px;font-size:11px;'
+       + 'color:var(--brand);font-weight:700">' + ic + '</span>').join('');
 }
 
 function kdBuild(){
@@ -2148,7 +2236,11 @@ function kdBuild(){
     // 백테스트에서 '판단 시점에 보였을 자료'로 쓴 창과 같게 맞춘 것이다.
     const base = act && act.length >= 13 ? kdAvg(act.slice(-6,-3)) : null;
     const cv   = act && act.length >= 13 ? kdCV(act.slice(-6))     : null;
-    return { ...s, act, view: act ? act.slice(1) : null, base, cv,
+    // 급등은 창이 다르다 — 배수·출발·변동은 act[7..12] 를 쓰는데
+    // 급등은 act[12] 를 act[9..11] 로 나눈다. 한 달의 폭을 보는 칸이다.
+    const spike = kdSpike(act);
+    return { ...s, act, view: act ? act.slice(1) : null, base, cv, spike,
+             isSpike: kdIsSpike(spike, act, s.comp),
              band: kdBaseBand(base, st.mult),
              vlab: lab.act.slice(1), stage: st.k, mult: st.mult, lab, wild,
              streak: streaks ? ((streaks[s.keyword] || {}).streak || 0) : null,
@@ -2201,8 +2293,15 @@ function renderKeyword(){
       && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC);
   // 신규만 볼 때는 단계 접힘을 푼다 — 안 그러면 신규인 ➖(변화 없음) 행이 빠져서
   // 버튼에 적힌 수와 표의 줄 수가 어긋난다.
-  const rows = all.filter(r => KD_NEWONLY ? (r.isNew && pass(r))
-                                          : (!KD_OFF.has(r.stage) && pass(r)))
+  // 신규·급등 모드에서는 단계 접힘을 푼다 — 안 그러면 ➖(정체·하락) 인 행이 빠져서
+  // 버튼에 적힌 수와 표의 줄 수가 어긋난다.
+  //   2026-12-02 실측: 급등 명단 20종의 단계는 rising 18 · signal 1 · slow 1 로
+  //   flat 이 0 이다. 지금은 접힘을 풀어도 결과가 같다. 그래도 푸는 이유는
+  //   '지난달 급등 + 3개월 배수는 아직 1 미만' 조합이 실제로 생기기 때문이다 —
+  //   우로비콘이 9월 시점에 정확히 그랬다 (급등 2.95 · 배수 1.09 → flat).
+  const rows = all.filter(r => KD_NEWONLY   ? (r.isNew   && pass(r))
+                             : KD_SPIKEONLY ? (r.isSpike && pass(r))
+                             : (!KD_OFF.has(r.stage) && pass(r)))
     .sort((a,b) => {
       const d = (kdVal(a,KD_SORT.field) - kdVal(b,KD_SORT.field)) * (KD_SORT.dir==="asc"?1:-1);
       if (d) return d;
@@ -2216,13 +2315,28 @@ function renderKeyword(){
     + `<span style="color:var(--muted)">(나머지는 차트 수집 대기)</span>`;
   // '189개'만 적으면 무엇이 걸러진 건지 안 보인다 → 전체와 접혀서 숨은 수를 같이 적는다.
   // 접힘 수는 '단계만 접혀서 빠진 것'이다 (검색량·경쟁은 이미 통과한 행).
-  const folded = KD_NEWONLY ? 0
+  const folded = (KD_NEWONLY || KD_SPIKEONLY) ? 0
     : all.filter(r => KD_OFF.has(r.stage) && pass(r)).length;
   const newN = all.filter(r => r.isNew).length;
   const ex = nw ? kdNewExtras(nw) : null;
+  // 급등 명단이지만 툴바 조건(검색어·카테고리·검색량·경쟁)에 걸려 빠진 것들
+  const spikeCut = KD_SPIKEONLY ? all.filter(r => r.isSpike && !pass(r)) : [];
   document.getElementById("kdCount").innerHTML = KD_NEWONLY
     ? `${nw ? nw.cur : ""} 주차 신규 <b>${rows.length}개</b>`
       + (ex && ex.all.length ? ` <span style="color:var(--muted)">(기준 미달 ${ex.all.length}종은 아래)</span>` : "")
+    : KD_SPIKEONLY
+    ? `월 급등 <b>${rows.length}개</b>`
+      + ` <span style="color:var(--muted)">(급등 ${KD_SPIKE_THR}↑ · 당월 ${KD_SPIKE_MIN_CUR.toLocaleString()}↑`
+      + ` · 경쟁 ${KD_SPIKE_MAX_COMP}↓)</span>`
+      // 급등 명단인데 툴바 필터에 걸려 안 보이는 것을 반드시 적는다.
+      // 급등은 '지난달' 기준이고 툴바 검색량은 '이번 주' 기준이라 어긋난다 —
+      // 2026-12-02 에 치코리칼마디(급등 11.68)가 이번 주 2,880 으로 식어서 가려졌다.
+      // 적어두지 않으면 가장 크게 튄 키워드가 조용히 사라진다.
+      + (spikeCut.length
+          ? ` <span title="${esc(spikeCut.map(r => r.keyword + " 급등 " + r.spike.toFixed(2)
+              + " · 지난달 " + r.act[12].toLocaleString() + " → 이번 주 " + (r.search||0).toLocaleString()).join("\n"))}"
+              style="color:#c2410c;font-weight:600">· 필터로 ${spikeCut.length}종 가림</span>`
+          : "")
     : `${all.length}종 중 <b>${rows.length}개</b>`
       + (folded ? ` <span style="color:var(--muted)">(단계 접힘 ${folded}종)</span>` : "");
 
@@ -2239,6 +2353,22 @@ function renderKeyword(){
   nb.style.fontWeight = KD_NEWONLY ? "600" : "400";
   nb.title = nw ? `${nw.prev} 주차 명단에 없다가 ${nw.cur} 주차에 들어온 키워드`
                 : "주차별 명단이 2주 이상 쌓이면 켜집니다";
+
+  // 급등 토글 — 추이가 없으면 셀 수 없으니 끈 상태로 잠근다.
+  const sb = document.getElementById("kdSpikeBtn");
+  const sTot = all.filter(r => r.isSpike).length;
+  sb.textContent = `${SPIKE_BADGE} 월 급등 ${sTot}`;
+  sb.disabled = sTot === 0;
+  sb.style.opacity = sb.disabled ? "0.45" : "1";
+  sb.style.cursor = sb.disabled ? "default" : "pointer";
+  sb.style.borderColor = KD_SPIKEONLY ? "var(--brand)" : "var(--line)";
+  sb.style.background = KD_SPIKEONLY ? "var(--band)" : "#fff";
+  sb.style.color = KD_SPIKEONLY ? "var(--brand)" : "var(--muted)";
+  sb.style.fontWeight = KD_SPIKEONLY ? "600" : "400";
+  sb.title = sTot
+    ? `지난달 검색량 / 직전 3개월 평균 >= ${KD_SPIKE_THR} · 당월 ${KD_SPIKE_MIN_CUR.toLocaleString()} 이상`
+      + ` · 경쟁 ${KD_SPIKE_MAX_COMP} 이하. 배수보다 2개월 먼저 켜진다`
+    : "월별 추이가 수집되면 켜집니다";
 
   const GRID = KD_GRID;
   const num = v => Number(v||0).toLocaleString();
@@ -2276,6 +2406,16 @@ function renderKeyword(){
       <div class="num" style="color:var(--muted)">${esc(r.comp??"-")}</div>
       <div class="num" style="font-weight:600;color:${(r.mult===KD_NEW||r.mult>=1.3)?'var(--brand)':'inherit'}">
         ${r.mult===null||r.mult===undefined?"—":(r.mult===KD_NEW?"신규":r.mult.toFixed(2))}</div>
+      <div class="num" title="${r.spike===null
+          ? (r.act ? '직전 3개월 평균이 '+KD_SPIKE_MIN_BASE+' 미만이라 배수가 의미를 잃는다' : '추이 미수집')
+          : '지난달 ÷ 직전 3개월 평균 = '+r.spike.toFixed(2)+'배. 배수와 달리 한 달의 폭만 본다'
+            +(r.isSpike?' — 월 급등 명단에 들어있다' : r.spike>=KD_SPIKE_THR
+              ? ' (급등은 넘지만 당월 '+KD_SPIKE_MIN_CUR.toLocaleString()+' 또는 경쟁 '+KD_SPIKE_MAX_COMP+' 조건에 걸렸다)'
+              : '')}"
+        style="${r.spike===null?'color:var(--line)'
+                :r.isSpike?'color:var(--brand);font-weight:700'
+                :r.spike>=KD_SPIKE_THR?'color:var(--brand);font-weight:600':'color:var(--muted)'}">
+        ${r.spike===null?"—":r.spike.toFixed(2)}</div>
       <div class="num" title="${r.base===null ? '추이 미수집'
           : (r.band ? '배수의 분모 — 직전 3개월 평균 검색수. '+r.band.t
                      +'. 같은 구간이었던 과거 키워드 중 3개월 뒤 또 오른 비율 '+r.band.rate
@@ -2373,6 +2513,9 @@ async function startApp(userLabel, isAdmin){
   document.getElementById("tabYoutube").hidden = !isAdmin;   // 유튜브 리서치 — 공개 전까지 비공개
   document.getElementById("tabKeyword").hidden = !isAdmin;   // 키워드 발굴 — 공개하려면 이 줄을 지운다
   document.querySelectorAll(".ytguide").forEach(d=>d.hidden = !isAdmin);  // 가이드의 유튜브 항목도 같이
+  // 지표 해설(단계·배수·출발·변동·급등 읽는 법)은 관리자만. 기준값과 백테스트 수치가
+  // 그대로 들어 있어서, 탭을 공개하더라도 이건 같이 공개되면 안 된다.
+  document.querySelectorAll(".admonly").forEach(d=>d.hidden = !isAdmin);
   IS_ADMIN = !!isAdmin;
   DATA = await loadData();
   renderMeta(); fillFilters();
@@ -2509,6 +2652,12 @@ document.getElementById("kdHelpOpen").onclick=(e)=>{
 document.getElementById("kdQ").addEventListener("input",renderKeyword);
 document.getElementById("kdNewBtn").onclick = () => {
   KD_NEWONLY = !KD_NEWONLY;
+  if (KD_NEWONLY) KD_SPIKEONLY = false;     // 서로 배타 — 겹치면 왜 줄었는지 안 보인다
+  renderKeyword();
+};
+document.getElementById("kdSpikeBtn").onclick = () => {
+  KD_SPIKEONLY = !KD_SPIKEONLY;
+  if (KD_SPIKEONLY) KD_NEWONLY = false;
   renderKeyword();
 };
 ["kdCat","kdSearch","kdComp"].forEach(id=>
