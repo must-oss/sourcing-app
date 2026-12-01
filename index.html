@@ -571,6 +571,9 @@
           <option value="0.2">0.2 이하</option>
           <option value="0.05">0.05 이하</option>
         </select>
+        <button type="button" id="kdNewBtn" title="지난 주 명단에 없던 키워드만 보기"
+          style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+                 padding:5px 12px;font-size:13px;cursor:pointer"></button>
         <span class="count" id="kdCount" style="margin-left:auto"></span>
       </div>
 
@@ -1742,6 +1745,10 @@ const KD_STAGES = [
 ];
 const KD_ORDER = Object.fromEntries(KD_STAGES.map((s,i)=>[s.k,i]));
 let KD_OFF = new Set(["flat"]);        // 기본으로 접어두는 단계
+// '이번 주 신규'만 보는 상태. 저장하지 않는다 — 다음번에 들어왔을 때
+// 줄어든 표를 보고 "키워드가 사라졌다"고 놀라지 않게 하려는 것이다.
+let KD_NEWONLY = false;
+const NEW_BADGE = "🆕", BACK_BADGE = "↩︎";
 
 // 단계를 가르는 두 문턱 — 2026-11-26 에 드롭다운을 없애고 값을 고정했다.
 //
@@ -2010,8 +2017,110 @@ function kdLine(act){
       fill="${up?'var(--brand)':'#c2410c'}"/></svg>`;
 }
 
+// 이번 주 명단에 새로 들어온 키워드 — 지난 주 명단에 없던 것.
+//
+// 왜 keyword_search_log 를 쓰나
+//   그 표만 '주차별 명단 전체'(935종)를 들고 있다. 이 화면의 목록(keyword_signals)은
+//   검색량 3,000 이상 · 경쟁 0.5 이하를 통과한 것만이라, 신규 상당수가 거기에 없다.
+//   2026-11-30 주차는 신규 54종 중 통과가 9종뿐이었다 — 45종은 아예 행이 없다.
+//
+// 처음 등장과 재등장을 가른다
+//   전에 한 번도 안 보였으면 🆕, 있다 빠졌다 돌아왔으면 ↩︎.
+//   다만 전체 명단이 쌓이기 시작한 것은 2026-11-16 주차부터다. 그 전 13주차는
+//   방송에 걸린 130~160종뿐이라 '없었다'의 근거로 쓸 수 없다 — 쓰면 전부 처음
+//   등장이 되어버린다. 그래서 그 주차부터만 본다.
+const KD_FULL_FROM = "2026-11-16";
+
+function kdNewWeek(){
+  const log = DATA.searchLog || [];
+  if (!log.length) return null;
+  const wk = r => String(r.week).slice(0,10);
+  const weeks = [...new Set(log.map(wk))].sort();
+  if (weeks.length < 2) return null;
+  const cur = weeks[weeks.length-1], prev = weeks[weeks.length-2];
+  const curM = {}, prevS = new Set(), older = new Set();
+  log.forEach(r => {
+    const w = wk(r);
+    if (w === cur) curM[r.keyword] = r;
+    else if (w === prev) prevS.add(r.keyword);
+    else if (w < prev && w >= KD_FULL_FROM) older.add(r.keyword);
+  });
+  const out = { cur, prev, set:new Set(), back:new Set(), rows:[] };
+  for (const kw of Object.keys(curM)){
+    if (prevS.has(kw)) continue;
+    out.set.add(kw);
+    if (older.has(kw)) out.back.add(kw);
+    out.rows.push(curM[kw]);
+  }
+  return out;
+}
+
+// 신규인데 이 화면의 목록에 없는 것 — 검색량·경쟁 기준에 걸려 keyword_signals 에 안 들어온다.
+// 기준은 안전하게 잡아둔 값이라, 경계선은 사람이 한 번 보고 판단할 값어치가 있다.
+// 2026-11-30 주차의 록텐프리미엄이 그랬다 — 검색 2,560(3,000에서 440 모자람)인데
+// 경쟁 0.004 에 1주 +147계단이었다. 목록만 보면 이런 것이 통째로 안 보인다.
+const KD_NEAR_SEARCH = 2000;   // prune_signals.py 의 삭제 기준과 같은 값.
+const KD_NEAR_COMP   = 0.7;    // 그 사이가 '휴면' 구간 — 조금만 움직이면 목록에 들어온다.
+
+function kdNewExtras(nw){
+  const have = DATA.signals || {};
+  const cv = r => { const v = parseFloat(r.comp); return isNaN(v) ? null : v; };
+  const outs = nw.rows.filter(r => !have[r.keyword]);
+  const near = r => (r.search||0) >= KD_NEAR_SEARCH && (cv(r)===null || cv(r) <= KD_NEAR_COMP);
+  const by = (a,b) => (b.search||0) - (a.search||0);
+  return { near: outs.filter(near).sort(by), rest: outs.filter(r => !near(r)).sort(by), all: outs };
+}
+
+// 왜 기준에 걸렸는지 한 줄로
+function kdWhyOut(r){
+  const s = r.search||0, v = parseFloat(r.comp), b = [];
+  if (s < 3000) b.push("검색 " + (3000-s).toLocaleString() + " 모자람");
+  if (!isNaN(v) && v > 0.5) b.push("경쟁 " + v);
+  return b.join(" · ") || "기준 통과";
+}
+
+// 키워드 옆 배지. 토글을 안 켜도 눈에 들어오게 늘 붙인다.
+// 신규지만 기준에 걸려 목록에 없는 것들. 토글을 켰을 때만 표 아래에 붙인다.
+// 경계선은 펼쳐 두고, 나머지는 접는다 — 41종이 그대로 펼쳐지면 소음이 된다.
+function kdNewOutHtml(ex){
+  if (!ex || !ex.all.length) return "";
+  const num = v => Number(v||0).toLocaleString();
+  const row = r => `<tr><td><b>${esc(r.keyword)}</b></td>`
+    + `<td class="c">${num(r.search)}</td>`
+    + `<td class="c" style="color:var(--muted)">${esc(r.comp??"-")}</td>`
+    + `<td class="c">${(r.up1w||0)>0?`<span style="color:var(--brand);font-weight:600">+${r.up1w}</span>`
+                                    :`<span style="color:var(--line)">0</span>`}</td>`
+    + `<td style="color:var(--muted);font-size:12px">${esc(kdWhyOut(r))}</td></tr>`;
+  const head = `<thead><tr><th>키워드</th><th class="c">검색량</th><th class="c">경쟁</th>`
+             + `<th class="c">1주</th><th>기준에 걸린 이유</th></tr></thead>`;
+  const near = ex.near.length ? `<div style="margin-top:14px">
+      <div style="font-weight:600;margin-bottom:4px">경계선 ${ex.near.length}종
+        <span style="color:var(--muted);font-weight:400;font-size:12px">
+        · 검색 ${KD_NEAR_SEARCH.toLocaleString()} 이상 · 경쟁 ${KD_NEAR_COMP} 이하 — 조금만 움직이면 목록에 들어온다</span></div>
+      <div class="tablewrap"><table style="font-size:13px">${head}<tbody>${ex.near.map(row).join("")}</tbody></table></div>
+    </div>` : "";
+  const rest = ex.rest.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">
+      기준에서 많이 벗어난 ${ex.rest.length}종 보기</summary>
+      <div class="tablewrap" style="margin-top:6px"><table style="font-size:13px">${head}<tbody>${ex.rest.map(row).join("")}</tbody></table></div>
+    </details>` : "";
+  return `<div style="margin-top:18px;padding-top:14px;border-top:2px solid var(--line)">
+      <div style="font-weight:700">이번 주 신규지만 목록에 없는 ${ex.all.length}종</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:2px">
+        검색량 3,000 이상 · 경쟁 0.5 이하를 통과해야 위 표에 들어온다. 아래는 그 기준에 걸린 것들이다.</div>
+      ${near}${rest}</div>`;
+}
+
+function kdBadge(r){
+  if (!r.isNew) return '';
+  const t = r.isBack ? '전에 있다 빠졌다가 이번 주 명단에 다시 올랐습니다'
+                      : '지난 주 명단에 없던 키워드입니다';
+  return '<span title="' + t + '" style="margin-left:5px;font-size:11px;'
+       + 'color:var(--brand);font-weight:700">' + (r.isBack ? BACK_BADGE : NEW_BADGE) + '</span>';
+}
+
 function kdBuild(){
   const w1thr = KD_W1_THR, multThr = KD_MULT_THR;
+  const nw = kdNewWeek();
   const streaks = kdWeeksUp();
   const logHist = kdLogHist();          // 주차별 검색량·경쟁강도 (펼침 패널에서 쓴다)
 
@@ -2044,6 +2153,8 @@ function kdBuild(){
              vlab: lab.act.slice(1), stage: st.k, mult: st.mult, lab, wild,
              streak: streaks ? ((streaks[s.keyword] || {}).streak || 0) : null,
              hist: logHist[s.keyword] || [], compTrend: kdCompTrend(logHist[s.keyword]),
+             isNew: !!(nw && nw.set.has(s.keyword)),
+             isBack: !!(nw && nw.back.has(s.keyword)),
              bcast: bc[s.keyword] || [] };
   });
 }
@@ -2081,12 +2192,17 @@ function renderKeyword(){
   const minS = +document.getElementById("kdSearch").value;
   const maxC = +document.getElementById("kdComp").value;
 
-  const rows = all.filter(r =>
-      !KD_OFF.has(r.stage)
-      && (!q || r.keyword.toLowerCase().includes(q))
+  const nw = kdNewWeek();
+  // 검색어·카테고리·검색량·경쟁은 어느 모드에서나 그대로 적용한다.
+  const pass = r =>
+         (!q || r.keyword.toLowerCase().includes(q))
       && (!cat || r.cat === cat)
       && (r.search || 0) >= minS
-      && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC))
+      && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC);
+  // 신규만 볼 때는 단계 접힘을 푼다 — 안 그러면 신규인 ➖(변화 없음) 행이 빠져서
+  // 버튼에 적힌 수와 표의 줄 수가 어긋난다.
+  const rows = all.filter(r => KD_NEWONLY ? (r.isNew && pass(r))
+                                          : (!KD_OFF.has(r.stage) && pass(r)))
     .sort((a,b) => {
       const d = (kdVal(a,KD_SORT.field) - kdVal(b,KD_SORT.field)) * (KD_SORT.dir==="asc"?1:-1);
       if (d) return d;
@@ -2100,15 +2216,29 @@ function renderKeyword(){
     + `<span style="color:var(--muted)">(나머지는 차트 수집 대기)</span>`;
   // '189개'만 적으면 무엇이 걸러진 건지 안 보인다 → 전체와 접혀서 숨은 수를 같이 적는다.
   // 접힘 수는 '단계만 접혀서 빠진 것'이다 (검색량·경쟁은 이미 통과한 행).
-  const folded = all.filter(r =>
-       KD_OFF.has(r.stage)
-    && (!q || r.keyword.toLowerCase().includes(q))
-    && (!cat || r.cat === cat)
-    && (r.search || 0) >= minS
-    && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC)).length;
-  document.getElementById("kdCount").innerHTML =
-    `${all.length}종 중 <b>${rows.length}개</b>`
-    + (folded ? ` <span style="color:var(--muted)">(단계 접힘 ${folded}종)</span>` : "");
+  const folded = KD_NEWONLY ? 0
+    : all.filter(r => KD_OFF.has(r.stage) && pass(r)).length;
+  const newN = all.filter(r => r.isNew).length;
+  const ex = nw ? kdNewExtras(nw) : null;
+  document.getElementById("kdCount").innerHTML = KD_NEWONLY
+    ? `${nw ? nw.cur : ""} 주차 신규 <b>${rows.length}개</b>`
+      + (ex && ex.all.length ? ` <span style="color:var(--muted)">(기준 미달 ${ex.all.length}종은 아래)</span>` : "")
+    : `${all.length}종 중 <b>${rows.length}개</b>`
+      + (folded ? ` <span style="color:var(--muted)">(단계 접힘 ${folded}종)</span>` : "");
+
+  // 툴바 토글 — 신규가 없는 주에는 눌러도 소용없으니 끈 상태로 잠근다.
+  const nb = document.getElementById("kdNewBtn");
+  const nTot = nw ? nw.set.size : 0;
+  nb.textContent = `${NEW_BADGE} 이번 주 신규 ${nw ? nTot : "—"}`;
+  nb.disabled = !nw || nTot === 0;
+  nb.style.opacity = nb.disabled ? "0.45" : "1";
+  nb.style.cursor = nb.disabled ? "default" : "pointer";
+  nb.style.borderColor = KD_NEWONLY ? "var(--brand)" : "var(--line)";
+  nb.style.background = KD_NEWONLY ? "var(--band)" : "#fff";
+  nb.style.color = KD_NEWONLY ? "var(--brand)" : "var(--muted)";
+  nb.style.fontWeight = KD_NEWONLY ? "600" : "400";
+  nb.title = nw ? `${nw.prev} 주차 명단에 없다가 ${nw.cur} 주차에 들어온 키워드`
+                : "주차별 명단이 2주 이상 쌓이면 켜집니다";
 
   const GRID = KD_GRID;
   const num = v => Number(v||0).toLocaleString();
@@ -2135,7 +2265,7 @@ function renderKeyword(){
     return `<details class="kw"><summary style="display:grid;grid-template-columns:${GRID};gap:6px;
         align-items:center;padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px">
       <div title="${esc(S.name)}">${S.icon}</div>
-      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b></div>
+      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}</div>
       <div class="num">${up(r.up1w)}</div><div class="num">${up(r.up1m)}</div>
       <div class="num">${up(r.up6m)}</div><div class="num">${up(r.up1y)}</div>
       <div class="num" title="${r.streak===null?'다음 주 수집부터 쌓입니다':'몇 주 연속 상승 명단에 있었나'}">
@@ -2212,7 +2342,8 @@ function renderKeyword(){
   kdSyncStickyTop();
   el.innerHTML = `<div class="kdhead" style="display:grid;grid-template-columns:${GRID};gap:6px">
       ${head}</div>`
-    + (body || `<div class="empty">조건에 맞는 키워드가 없습니다.</div>`);
+    + (body || `<div class="empty">조건에 맞는 키워드가 없습니다.</div>`)
+    + (KD_NEWONLY ? kdNewOutHtml(ex) : "");
   el.querySelectorAll(".kdsort").forEach(h => h.onclick = () => kdSetSort(h.dataset.sort));
   KD_DONE = true;
   if (typeof uiSave === "function") uiSave();
@@ -2376,6 +2507,10 @@ document.getElementById("kdHelpOpen").onclick=(e)=>{
   if(d.open) d.scrollIntoView({behavior:"smooth",block:"nearest"});
 };
 document.getElementById("kdQ").addEventListener("input",renderKeyword);
+document.getElementById("kdNewBtn").onclick = () => {
+  KD_NEWONLY = !KD_NEWONLY;
+  renderKeyword();
+};
 ["kdCat","kdSearch","kdComp"].forEach(id=>
   document.getElementById(id).addEventListener("change",renderKeyword));
 ["qProduct","fChannel","fFrom","fTo"].forEach(id=>document.getElementById(id).addEventListener("input",renderSchedule));
