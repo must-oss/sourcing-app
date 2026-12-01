@@ -2223,7 +2223,14 @@ function kdBuild(){
   return Object.values(DATA.signals || {}).map(s => {
     const act = s.months ? s.months.split(",").map(Number) : null;
     const st = kdStage(act, s.up1w, w1thr, multThr);
-    const lab = kdMonths(s.updated_at);
+    // 월 라벨은 months_at(추이를 받은 날)으로 만든다. updated_at 으로 만들면 안 된다 —
+    // fetch_signals_daily.py 가 매일 10:00 에 전 행의 updated_at 을 오늘로 찍기 때문에,
+    // 날이 바뀔 때마다 라벨이 통째로 한 달씩 밀린다. 2026-12-02 에 실제로 그랬다:
+    //   추이 397종의 months_at 은 전부 2026-11-26 (실측 마지막 26.10 · 예측 26.11)
+    //   그런데 updated_at 은 357종이 12-01 이라 26.11~26.12 로 찍혔다 — 한 달 앞선 라벨
+    //   (나머지 40종만 11월 updated_at 이라 맞게 나와서, 같은 표에 두 기준이 섞였다)
+    // 같은 함정을 fetch_charts.py --check 도 밟았다. 소싱웹앱\migration_months_at.sql 참고.
+    const lab = kdMonths(s.months_at || s.updated_at);
     // 예측이 실측 마지막의 5배를 넘으면 모델이 기울기를 그대로 늘린 것 — 믿기 어렵다
     const lastM = act ? act[12] : 0;
     const wild = s.pred && lastM > 0 && s.pred / lastM > 5;
