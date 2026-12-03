@@ -551,8 +551,12 @@
             끝부분 꺾임은 단계가 봅니다. 그래서 급등을 <b>단계로 만들지 않고 칸으로 뒀습니다</b> —
             단계는 배타적이라 급등으로 묶으면 우로비콘이 🌿 상승 자격을 잃습니다.</span>
             <div style="margin-top:6px">
-              툴바의 <b>🚀 월 급등</b> 토글은 <b>급등 2.5 이상 · 당월 3,000 이상 · 경쟁 0.2 이하</b> 를 겁니다.
-              26.09 시점 16종 · 26.10 시점 20종이 걸립니다 (우로비콘 9월 11위 · 10월 8위).
+              툴바의 <b>🚀 월 급등</b> 토글은 <b>급등 2.5 이상 · 당월 3,000 이상</b> 두 가지만 겁니다.
+              <b>경쟁강도는 보지 않습니다</b> — 이 표에 들어올 때 이미 경쟁 0.5 이하로 한 번 걸러졌기 때문입니다.
+              <span style="color:var(--muted)">2026-12-03 에 경쟁 0.2 조건을 뺐습니다. 22종 → 27종이 되고,
+              그때까지 빠져 있던 양춘사추출물(경쟁 0.35 · <b>급등 10.50</b>)이 들어왔습니다.
+              다만 진입 후 경쟁이 오른 행은 삭제컷 0.7 까지 남으므로, 급등 명단에 올라온 종은
+              <b>경쟁 칸을 같이 보세요</b>. 지금 0.7 을 넘는 것은 비타민b3영양제(0.83) 하나입니다.</span>
               <span style="color:var(--muted)">기저(직전 3개월 평균)가 300 미만이면 300→900 도 3배가 되므로
               급등을 내지 않고 — 로 둡니다.</span>
             </div>
@@ -1938,18 +1942,28 @@ function kdSpike(a){
   return a[a.length - 1] / base;
 }
 
-// '월 급등' 명단 기준 — 2026-12-02 백테스트에서 눈으로 볼 수 있는 크기가 나온 조합.
+// '월 급등' 명단 기준 — 급등 배수와 당월 검색량, 둘만 본다.
+//
+// ── 경쟁강도 조건을 뺀 이유 (2026-12-03) ──
+// 처음에는 경쟁 0.2 이하를 걸었다. 2026-12-02 백테스트 기록:
 //   급등 2.5↑ + 당월 3,000↑ + 경쟁 0.2↓  ->  26.09 시점 16종 · 26.10 시점 20종
-//   (우로비콘 9월 11위 · 10월 8위. 경쟁 조건을 빼면 26종·34종으로 늘어난다)
+//   (우로비콘 9월 11위 · 10월 8위)
+// 그런데 이 명단에 오르는 행은 fetch_charts 가 이미 MAX_COMP = 0.5 로 한 번
+// 걸러서 넣은 것들이다. 급등 칸에서 또 거르면 두 번 거르는 셈이고, 그래서
+// 양춘사추출물(경쟁 0.35 · 급등 10.50) 처럼 가장 크게 튄 키워드가 빠졌다.
+// 2026-12-03 실측: 0.2 컷 22종 -> 조건 제거 27종. 늘어난 5종은
+//   양춘사추출물 0.35 · 양춘사 0.5 · 랩온랩 0.27 · 멀티비타민뉴트리디데이 0.68
+//   · 비타민b3영양제 0.83
+// 마지막 한 종만 삭제컷(prune_signals.DEL_MAX_COMP = 0.7)을 넘는다. 즉 진입
+// 이후 경쟁이 올라간 행은 0.7 까지 남아 있으므로, '한 번 걸렀다'가 영구 보장은
+// 아니다. 경쟁은 급등 칸에서 걸러내지 않고 표의 경쟁 칸에서 눈으로 보기로 했다.
 //
 // 당월은 act 의 마지막 칸으로 센다. 화면의 '검색량'(r.search)은 이번 주 값이라
 // 월 지표와 기준 시점이 다르다 — 섞으면 왜 걸러졌는지 설명이 안 된다.
-const KD_SPIKE_THR = 2.5, KD_SPIKE_MIN_CUR = 3000, KD_SPIKE_MAX_COMP = 0.2;
-function kdIsSpike(spike, act, comp){
+const KD_SPIKE_THR = 2.5, KD_SPIKE_MIN_CUR = 3000;
+function kdIsSpike(spike, act){
   if (spike === null || spike < KD_SPIKE_THR) return false;
-  if (!act || act[act.length - 1] < KD_SPIKE_MIN_CUR) return false;
-  const c = parseFloat(comp);
-  return !isNaN(c) && c <= KD_SPIKE_MAX_COMP;
+  return !!act && act[act.length - 1] >= KD_SPIKE_MIN_CUR;
 }
 
 // 유망 — '3개월 뒤에 또 오를 확률'. 느낌이 아니라 백테스트로 잰 값이다.
@@ -2201,7 +2215,7 @@ function kdBadge(r){
   // 지난달에 터진 키워드가 있다. 둘이 같이 붙는 것도 정상이다.
   if (r.isSpike) b.push([SPIKE_BADGE,
     '지난달 검색량이 직전 3개월 평균의 ' + r.spike.toFixed(2) + '배입니다'
-    + ' (급등 ' + KD_SPIKE_THR + ' 이상 · 경쟁 ' + KD_SPIKE_MAX_COMP + ' 이하)']);
+    + ' (급등 ' + KD_SPIKE_THR + ' 이상 · 당월 ' + KD_SPIKE_MIN_CUR.toLocaleString() + ' 이상)']);
   return b.map(([ic, t]) => '<span title="' + t + '" style="margin-left:5px;font-size:11px;'
        + 'color:var(--brand);font-weight:700">' + ic + '</span>').join('');
 }
@@ -2247,7 +2261,7 @@ function kdBuild(){
     // 급등은 act[12] 를 act[9..11] 로 나눈다. 한 달의 폭을 보는 칸이다.
     const spike = kdSpike(act);
     return { ...s, act, view: act ? act.slice(1) : null, base, cv, spike,
-             isSpike: kdIsSpike(spike, act, s.comp),
+             isSpike: kdIsSpike(spike, act),
              band: kdBaseBand(base, st.mult),
              vlab: lab.act.slice(1), stage: st.k, mult: st.mult, lab, wild,
              streak: streaks ? ((streaks[s.keyword] || {}).streak || 0) : null,
@@ -2334,7 +2348,7 @@ function renderKeyword(){
     : KD_SPIKEONLY
     ? `월 급등 <b>${rows.length}개</b>`
       + ` <span style="color:var(--muted)">(급등 ${KD_SPIKE_THR}↑ · 당월 ${KD_SPIKE_MIN_CUR.toLocaleString()}↑`
-      + ` · 경쟁 ${KD_SPIKE_MAX_COMP}↓)</span>`
+      + `)</span>`
       // 급등 명단인데 툴바 필터에 걸려 안 보이는 것을 반드시 적는다.
       // 급등은 '지난달' 기준이고 툴바 검색량은 '이번 주' 기준이라 어긋난다 —
       // 2026-12-02 에 치코리칼마디(급등 11.68)가 이번 주 2,880 으로 식어서 가려졌다.
@@ -2374,7 +2388,7 @@ function renderKeyword(){
   sb.style.fontWeight = KD_SPIKEONLY ? "600" : "400";
   sb.title = sTot
     ? `지난달 검색량 / 직전 3개월 평균 >= ${KD_SPIKE_THR} · 당월 ${KD_SPIKE_MIN_CUR.toLocaleString()} 이상`
-      + ` · 경쟁 ${KD_SPIKE_MAX_COMP} 이하. 배수보다 2개월 먼저 켜진다`
+      + `. 경쟁은 보지 않는다 — 명단에 들어올 때 이미 걸러졌다. 배수보다 2개월 먼저 켜진다`
     : "월별 추이가 수집되면 켜집니다";
 
   const GRID = KD_GRID;
@@ -2417,7 +2431,7 @@ function renderKeyword(){
           ? (r.act ? '직전 3개월 평균이 '+KD_SPIKE_MIN_BASE+' 미만이라 배수가 의미를 잃는다' : '추이 미수집')
           : '지난달 ÷ 직전 3개월 평균 = '+r.spike.toFixed(2)+'배. 배수와 달리 한 달의 폭만 본다'
             +(r.isSpike?' — 월 급등 명단에 들어있다' : r.spike>=KD_SPIKE_THR
-              ? ' (급등은 넘지만 당월 '+KD_SPIKE_MIN_CUR.toLocaleString()+' 또는 경쟁 '+KD_SPIKE_MAX_COMP+' 조건에 걸렸다)'
+              ? ' (급등은 넘지만 당월 '+KD_SPIKE_MIN_CUR.toLocaleString()+' 미만이라 명단에서 빠졌다)'
               : '')}"
         style="${r.spike===null?'color:var(--line)'
                 :r.isSpike?'color:var(--brand);font-weight:700'
