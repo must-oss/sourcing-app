@@ -122,6 +122,8 @@
   .kw>summary::-webkit-details-marker{display:none}
   .kw .name{font-weight:600;font-size:14px}
   .kw .pill{background:var(--brand);color:#fff;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:600}
+  /* 고른 기간에 방송이 0회인 키워드 — 목록에서 빼지는 않지만 눈에 덜 띄게 둔다 */
+  .kw .pill.zero{background:#e6e9ef;color:var(--muted)}
   .kw>summary .num{font-variant-numeric:tabular-nums;font-size:13px}
   .kw[open]>summary{background:var(--band)}
   .kw .body{border-top:1px solid var(--line)}
@@ -292,14 +294,25 @@
       <div id="keywordView" class="hidden">
         <div class="toolbar">
           <input type="search" id="qKeyword" placeholder="키워드 검색…">
+          <span class="seg" style="display:inline-flex;gap:0">
+            <button id="kwWeek" data-kwdays="7">최근 1주</button>
+            <button id="kwTwo" data-kwdays="14">2주</button>
+            <button id="kwMonth" class="active" data-kwdays="30">1개월</button>
+            <button id="kwAll" data-kwdays="0">전체</button>
+          </span>
+          <input type="date" id="kwFrom" style="padding:7px 8px">
+          <span style="color:var(--muted)">~</span>
+          <input type="date" id="kwTo" style="padding:7px 8px">
           <span class="count" id="kwCount"></span>
         </div>
-        <div class="hint">💡 <b>키워드를 클릭</b>하면 해당 키워드가 들어간 <b>방송 편성 리스트</b>가 펼쳐집니다. (예정·지난 방송 날짜/시간/채널 확인)</div>
+        <div class="hint">💡 <b>키워드를 클릭</b>하면 해당 키워드가 들어간 <b>방송 편성 리스트</b>가 펼쳐집니다. (예정·지난 방송 날짜/시간/채널 확인)<br>
+          <b>홈쇼핑 횟수</b>와 펼친 리스트는 위에서 고른 <b>기간 안의 방송만</b> 셉니다.
+          <b>검색수·경쟁강도는 기간과 무관한 현재값</b>이라 기간을 바꿔도 그대로입니다.</div>
         <div class="kwhead">
-          <div class="sortable active" data-sort="count">홈쇼핑 <span class="arrow">↓</span></div>
+          <div class="sortable active" data-sort="count" title="고른 기간 안에 방송된 횟수">홈쇼핑 <span class="arrow">↓</span></div>
           <div>키워드</div>
-          <div class="sortable num" data-sort="search">검색수 <span class="arrow">↕</span></div>
-          <div class="sortable num" data-sort="comp">경쟁강도 <span class="arrow">↕</span></div>
+          <div class="sortable num" data-sort="search" title="아이템스카우트 현재 월간 검색수 — 기간과 무관합니다">검색수 <span class="arrow">↕</span></div>
+          <div class="sortable num" data-sort="comp" title="아이템스카우트 현재 경쟁강도 — 기간과 무관합니다">경쟁강도 <span class="arrow">↕</span></div>
         </div>
         <div class="kwlist" id="kwList"></div>
       </div>
@@ -1112,7 +1125,7 @@
              데이터는 <b>자동으로 갱신</b>되니 따로 하실 일은 없습니다.</p>
           <ul>
             <li><b>편성표</b> 보기 — 날짜·시간순으로 어떤 제품이 언제 방송되는지</li>
-            <li><b>키워드별</b> 보기 — 어떤 키워드가 이번 주에 몇 번 방송되는지</li>
+            <li><b>키워드별</b> 보기 — 어떤 키워드가 <b>고른 기간</b>에 몇 번 방송되는지 (기본 최근 1개월, 위에서 기간을 바꿀 수 있습니다)</li>
             <li>키워드를 누르면 그 키워드가 들어간 <b>예정 방송이 펼쳐집니다</b></li>
             <li>홈쇼핑 횟수 · 검색수 · 경쟁강도 열을 눌러 정렬할 수 있습니다</li>
           </ul>
@@ -1488,6 +1501,43 @@ function scSetRange(days){
     b.classList.toggle("active", +b.dataset.days === days));
 }
 
+// ── 키워드별 뷰의 기간 (2026-12-03 추가) ──
+// 편성표의 기간과 따로 둔다. 두 뷰가 답하는 질문이 다르다. 편성표는 '이번 주에
+// 뭐가 돌았나'라서 1주가 맞지만, 키워드별은 '몇 번 돌았나'라서 1주로 자르면
+// 대부분 1~2회로 깔려 순위가 안 나온다. 그래서 기본은 1개월이다.
+//
+// 날짜 목록을 편성표의 SC_DATES 로 돌려쓰면 안 된다. 편성표는 hsmoa_schedule,
+// 키워드 방송은 hsmoa_keyword_matches 에서 온다. 매칭이 하나도 안 된 날이 있으면
+// 양쪽 끝이 어긋나서, 있지도 않은 날짜가 min/max 로 잡힌다.
+let KW_DATES = [];
+
+function kwRange(days){
+  if (!KW_DATES.length) return null;
+  const last = KW_DATES[KW_DATES.length-1];
+  if (!days) return [KW_DATES[0], last];
+  const t = new Date(last + "T00:00:00"); t.setDate(t.getDate() - (days-1));
+  const f = anYmd(t);
+  return [f < KW_DATES[0] ? KW_DATES[0] : f, last];
+}
+function kwMarkPreset(days){
+  document.querySelectorAll("#keywordView .seg button[data-kwdays]").forEach(b=>
+    b.classList.toggle("active", days !== null && +b.dataset.kwdays === days));
+}
+function kwSetRange(days){
+  const r = kwRange(days); if (!r) return;
+  document.getElementById("kwFrom").value = r[0];
+  document.getElementById("kwTo").value   = r[1];
+  kwMarkPreset(days);
+}
+// 저장된 기간을 되살린 뒤, 그게 어느 프리셋과 같은지 다시 표시한다.
+// 이걸 안 하면 '1개월' 버튼이 켜져 있는데 실제 범위는 2주인 상태가 된다.
+function kwSyncPreset(){
+  const f = document.getElementById("kwFrom").value;
+  const t = document.getElementById("kwTo").value;
+  const d = [7,14,30,0].find(n=>{ const r=kwRange(n); return r && r[0]===f && r[1]===t; });
+  kwMarkPreset(d === undefined ? null : d);
+}
+
 function fillFilters(){
   const chans=[...new Set(DATA.schedule.map(r=>r.channel))].sort();
   SC_DATES=[...new Set(DATA.schedule.map(r=>r.date).filter(Boolean))].sort();
@@ -1499,6 +1549,17 @@ function fillFilters(){
     from.max = to.max = SC_DATES[SC_DATES.length-1];
   }
   scSetRange(7);
+
+  // 키워드 뷰는 방송 날짜(hsmoa_keyword_matches)에서 따로 뽑는다
+  const bd = [];
+  DATA.keywords.forEach(k => (k.broadcasts||[]).forEach(b => { if (b.date) bd.push(b.date); }));
+  KW_DATES = [...new Set(bd)].sort();
+  const kf=document.getElementById("kwFrom"), kt=document.getElementById("kwTo");
+  if (KW_DATES.length){
+    kf.min = kt.min = KW_DATES[0];
+    kf.max = kt.max = KW_DATES[KW_DATES.length-1];
+  }
+  kwSetRange(30);
 }
 
 function renderSchedule(){
@@ -1543,24 +1604,41 @@ function setSort(field){
 }
 function renderKeywords(){
   const q=document.getElementById("qKeyword").value.trim().toLowerCase();
+  const from=document.getElementById("kwFrom").value, to=document.getElementById("kwTo").value;
   const dir = kwSort.dir==="asc"?1:-1;
+  // 기간 안의 방송만 남기고 횟수를 다시 센다.
+  // 0회가 된 키워드는 목록에서 빼지 않는다 — 그 기간에 안 돌았어도 검색량·경쟁강도는
+  // 계속 보고 싶다는 결정(2026-12-03). 횟수 정렬에서 알아서 아래로 내려간다.
+  // DATA.keywords 를 직접 고치면 안 된다. 분석 뷰(anBuild)와 급등 명단이 같은 배열의
+  // broadcasts 를 전 기간으로 읽으므로, 여기서 잘라버리면 그쪽 지표가 같이 망가진다.
+  // 그래서 새 객체로 복사해서 쓴다.
   const list=DATA.keywords.filter(k=>!q || k.keyword.toLowerCase().includes(q))
-    .slice().sort((a,b)=> (kwVal(a)-kwVal(b))*dir);
+    .map(k=>{
+      const bs=(k.broadcasts||[]).filter(b=>
+        (!from || (b.date||"")>=from) && (!to || (b.date||"")<=to));
+      return {...k, broadcasts:bs, count:bs.length};
+    })
+    .sort((a,b)=> (kwVal(a)-kwVal(b))*dir);
   const el=document.getElementById("kwList");
   el.innerHTML = list.length ? list.map(k=>{
     const rows=k.broadcasts.map(b=>`<tr><td class="c">${esc(b.date)}</td><td class="c">${esc(b.wday)}</td>`
       +`<td class="c">${esc(b.time)}</td><td class="c">${chanCell(b.channel)}</td><td>${esc(b.product)}</td></tr>`).join("");
+    const body = rows
+      ? `<div class="tablewrap"><table><thead><tr>
+        <th class="c">날짜</th><th class="c">요일</th><th class="c">시간</th><th class="c">채널</th><th>제품명</th>
+      </tr></thead><tbody>${rows}</tbody></table></div>`
+      : `<div class="empty">고른 기간에 방송이 없습니다.</div>`;
     return `<details class="kw"><summary>
-        <div><span class="pill">${k.count}회</span></div>
+        <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
         <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span></div>
         <div class="num">${Number(k.search||0).toLocaleString()}</div>
         <div class="num">${esc(k.comp??"-")}</div>
       </summary>
-      <div class="body"><div class="tablewrap"><table><thead><tr>
-        <th class="c">날짜</th><th class="c">요일</th><th class="c">시간</th><th class="c">채널</th><th>제품명</th>
-      </tr></thead><tbody>${rows}</tbody></table></div></div></details>`;
+      <div class="body">${body}</div></details>`;
   }).join("") : `<div class="empty">결과 없음</div>`;
-  document.getElementById("kwCount").textContent = `${list.length}개 키워드`;
+  const nz = list.filter(k=>k.count).length;
+  document.getElementById("kwCount").textContent =
+    `${list.length}개 키워드` + (list.length ? ` · 기간 내 방송 ${nz}개` : "");
   updateSortHeaders();
 }
 
@@ -2549,6 +2627,7 @@ async function startApp(userLabel, isAdmin){
 // 탭을 옮겼다 돌아왔을 때, 그리고 새로고침한 뒤에도 조건·정렬·스크롤이 그대로이게 한다.
 const UI_KEY = "sd_ui_v1";
 const UI_FIELDS = ["qProduct","fChannel","fFrom","fTo",
+                   "kwFrom","kwTo",
                    "kdQ","kdCat","kdSearch","kdComp"];
 let UI_READY = false;
 
@@ -2572,10 +2651,14 @@ function uiRestore(){
       const el = document.getElementById(id);
       // 날짜는 수집 범위가 매주 바뀌므로, 저장값이 범위 밖이면 기본(최근 1주)을 쓴다
       if (!el || s.f?.[id] === undefined || s.f[id] === "") return;
-      if ((id === "fFrom" || id === "fTo") && SC_DATES.length
-          && (s.f[id] < SC_DATES[0] || s.f[id] > SC_DATES[SC_DATES.length-1])) return;
+      // 편성표는 SC_DATES, 키워드는 KW_DATES 로 본다. 돌려쓰면 멀쩡한 값이
+      // 범위 밖으로 판정돼 매번 기본값으로 돌아간다.
+      const ds = (id === "fFrom" || id === "fTo") ? SC_DATES
+               : (id === "kwFrom" || id === "kwTo") ? KW_DATES : null;
+      if (ds && ds.length && (s.f[id] < ds[0] || s.f[id] > ds[ds.length-1])) return;
       el.value = s.f[id];
     });
+    kwSyncPreset();          // 되살린 기간에 맞춰 프리셋 버튼 표시를 고친다
     if (Array.isArray(s.kdOff)) KD_OFF = new Set(s.kdOff);
     if (s.kdSort?.field) KD_SORT = s.kdSort;
     if (s.kwSort?.field) kwSort = s.kwSort;
@@ -2690,6 +2773,11 @@ document.getElementById("kdSpikeBtn").onclick = () => {
 document.querySelectorAll("#scheduleView .seg button[data-days]").forEach(b=>
   b.onclick=()=>{ scSetRange(+b.dataset.days); renderSchedule(); });
 document.getElementById("qKeyword").addEventListener("input",renderKeywords);
+["kwFrom","kwTo"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{
+  kwSyncPreset(); renderKeywords();
+}));
+document.querySelectorAll("#keywordView .seg button[data-kwdays]").forEach(b=>
+  b.onclick=()=>{ kwSetRange(+b.dataset.kwdays); renderKeywords(); });
 document.querySelectorAll(".kwhead .sortable").forEach(h=>h.onclick=()=>setSort(h.dataset.sort));
 document.getElementById("memReload").onclick=loadMembers;
 
