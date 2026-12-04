@@ -648,6 +648,8 @@
       </div>
       <div style="margin:6px 0 14px">
         <span style="color:var(--muted);font-size:13px;margin-right:8px">도매몰 선택:</span>
+        <label style="margin-right:14px;font-weight:600"><input type="checkbox" id="srcMallAll" checked> 전체</label>
+        <span style="color:var(--line,#ddd);margin-right:14px">|</span>
         <label style="margin-right:14px"><input type="checkbox" class="srcMall" value="upickb2b" checked> 유픽</label>
         <label style="margin-right:14px"><input type="checkbox" class="srcMall" value="ggsan" checked> 건강산</label>
         <label style="margin-right:14px"><input type="checkbox" class="srcMall" value="gonyb2b" checked> 건온연</label>
@@ -2864,6 +2866,26 @@ function warnIfStale(d){
   }
   return d;
 }
+
+// 도매몰 '전체' 체크박스 — 전체를 켜고/끄고, 개별 상태에 따라 자기 모습을 맞춘다.
+// 일부만 켜져 있으면 indeterminate(중간) 표시로 둔다.
+(function(){
+  const all=document.getElementById("srcMallAll");
+  if(!all) return;
+  const items=()=>[...document.querySelectorAll(".srcMall")];
+  const sync=()=>{
+    const list=items(), on=list.filter(c=>c.checked).length;
+    all.checked = on===list.length;
+    all.indeterminate = on>0 && on<list.length;
+  };
+  all.addEventListener("change", ()=>{
+    // indeterminate 에서 클릭하면 checked=true 로 들어온다 — 전부 켜는 게 자연스럽다.
+    items().forEach(c=>{ c.checked = all.checked; });
+    all.indeterminate=false;
+  });
+  items().forEach(c=>c.addEventListener("change", sync));
+  sync();
+})();
 
 document.getElementById("srcRun").onclick=async()=>{
   const box=document.getElementById("srcResults");
