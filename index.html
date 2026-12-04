@@ -1636,7 +1636,7 @@ function renderKeywords(){
         <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
         <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span></div>
         <div class="num">${Number(k.search||0).toLocaleString()}</div>
-        <div class="num">${esc(k.comp??"-")}</div>
+        <div class="num">${fmtComp(k.comp)}</div>
       </summary>
       <div class="body">${body}</div></details>`;
   }).join("") : `<div class="empty">결과 없음</div>`;
@@ -2265,7 +2265,7 @@ function kdNewOutHtml(ex){
   const num = v => Number(v||0).toLocaleString();
   const row = r => `<tr><td><b>${esc(r.keyword)}</b></td>`
     + `<td class="c">${num(r.search)}</td>`
-    + `<td class="c" style="color:var(--muted)">${esc(r.comp??"-")}</td>`
+    + `<td class="c" style="color:var(--muted)">${fmtComp(r.comp)}</td>`
     + `<td class="c">${(r.up1w||0)>0?`<span style="color:var(--brand);font-weight:600">+${r.up1w}</span>`
                                     :`<span style="color:var(--line)">0</span>`}</td>`
     + `<td style="color:var(--muted);font-size:12px">${esc(kdWhyOut(r))}</td></tr>`;
@@ -2506,7 +2506,7 @@ function renderKeyword(){
           : r.streak>=2 ? `<span style="color:var(--brand);font-weight:700">${r.streak}주</span>`
           : `<span style="color:var(--muted)">${r.streak||"0"}</span>`}</div>
       <div class="num">${num(r.search)}</div>
-      <div class="num" style="color:var(--muted)">${esc(r.comp??"-")}</div>
+      <div class="num" style="color:var(--muted)">${fmtComp(r.comp)}</div>
       <div class="num" style="font-weight:600;color:${(r.mult===KD_NEW||r.mult>=1.3)?'var(--brand)':'inherit'}">
         ${r.mult===null||r.mult===undefined?"—":(r.mult===KD_NEW?"신규":r.mult.toFixed(2))}</div>
       <div class="num" title="${r.spike===null
@@ -2559,7 +2559,7 @@ function renderKeyword(){
             <tr><td class="c" style="color:var(--muted)">검색량</td>
               ${r.hist.map(h=>`<td class="c">${h.search?num(h.search):"—"}</td>`).join("")}</tr>
             <tr><td class="c" style="color:var(--muted)">경쟁강도</td>
-              ${r.hist.map(h=>`<td class="c">${h.comp??"—"}</td>`).join("")}</tr>
+              ${r.hist.map(h=>`<td class="c">${fmtComp(h.comp,"—")}</td>`).join("")}</tr>
           </tbody></table></div>
         <div style="color:var(--muted);font-size:11px;margin-top:3px">
           전체 명단이 들어온 것은 2026-11-16 주차부터입니다. 그 전 주차는 방송에 걸린 키워드만 있습니다.</div>
@@ -2992,6 +2992,17 @@ const YT_COLS_C=[
   {k:"perf",      t:"성과도",   w:90,  desc:true, tip:"구독자 수 대비 평균 조회수 등급 · LOW → GOOD → GREAT → HOT → VIRAL (뒤로 갈수록 좋음)"},
 ];
 
+// 경쟁강도 표시 — 소수점 2자리로 고정.
+// 2026-12-03 에 수집기를 fetch_categories 로 바꾸면서 경쟁강도를 우리가 직접
+// 계산하게 됐고(상품수 ÷ 검색수), round(...,6) 으로 저장해서 9.313016 · 4e-06 처럼
+// 찍혔다. 옛 API 의 competitionIntensity 는 원래 2자리였다(0.09 · 3.12).
+// 수집기 쪽도 2자리로 되돌렸지만, 이미 저장된 행은 6자리로 남아 있어 여기서도 자른다.
+function fmtComp(v, dash){
+  dash = dash || "-";
+  if (v === null || v === undefined || v === "") return dash;
+  const n = parseFloat(v);
+  return isNaN(n) ? dash : n.toFixed(2);
+}
 const ytNum = n => (n==null||n==="") ? "-" : Number(n).toLocaleString();
 // 카드에서는 '113.2만'처럼 짧게 — 숫자가 길면 제목을 잡아먹는다
 function ytNumK(n){
@@ -4452,7 +4463,7 @@ function cpRender(){
       +`<td class="c">${i+1}</td>`
       +`<td>${esc(r.kw)}</td>`
       +`<td style="text-align:right;font-variant-numeric:tabular-nums">${r.search?Number(r.search).toLocaleString():"-"}</td>`
-      +`<td class="c">${r.comp!=null?r.comp:"-"}</td>`
+      +`<td class="c">${fmtComp(r.comp)}</td>`
       +`<td class="c" style="color:var(--muted)">${r.slots??"-"}</td>`
       +`<td class="c">${r.ads??"-"}</td>`
       +`<td class="c">${r.collected}</td>`
