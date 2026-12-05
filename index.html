@@ -121,6 +121,18 @@
   .kw>summary{list-style:none;cursor:pointer;padding:11px 14px}
   .kw>summary::-webkit-details-marker{display:none}
   .kw .name{font-weight:600;font-size:14px}
+  /* 키워드 제외 × — 관리자에게만 보인다. summary 안이라 클릭이 펼침과 겹치지 않게
+     렌더 쪽에서 preventDefault 한다. */
+  .kwx{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;
+       line-height:1;padding:2px 6px;margin-left:6px;border-radius:5px;opacity:.45}
+  .kwx:hover{background:#fdeaea;color:#c0392b;opacity:1}
+  .exlist{display:flex;flex-wrap:wrap;gap:7px}
+  .extag{display:inline-flex;align-items:center;gap:6px;background:#f1f3f7;
+         border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 11px;font-size:12.5px}
+  .extag button{border:0;background:none;color:var(--brand);cursor:pointer;
+                font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:10px}
+  .extag button:hover{background:#e3e9f5}
+  .extag .exwhy{color:var(--muted);font-size:11.5px}
   .kw .pill{background:var(--brand);color:#fff;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:600}
   /* 고른 기간에 방송이 0회인 키워드 — 목록에서 빼지는 않지만 눈에 덜 띄게 둔다 */
   .kw .pill.zero{background:#e6e9ef;color:var(--muted)}
@@ -1407,6 +1419,13 @@
           <tbody></tbody>
         </table>
       </div>
+
+      <!-- 제외한 키워드 — 홈쇼핑 키워드 탭의 × 로 쌓인다 -->
+      <div class="meta" style="margin-top:26px">제외한 키워드 — 홈쇼핑 키워드 탭에서 안 보이게 한 것입니다.
+        <span class="qmark" data-tip="키워드와 방송을 잇는 매칭은 제품명에 키워드가 들어있는지만 봅니다. 한국어는 띄어쓰기가 없어서 짧은 키워드가 엉뚱한 상품에 걸립니다 — '삼'은 금산인삼 스지도가니탕과 삼육두유에, '환'은 염경환의 차돌박이에 걸립니다. 그런 것을 여기서 걸러냅니다. 되돌리면 방송 목록은 다음 10시 루틴에서 다시 채워집니다.">?</span>
+        <span class="count" id="exCount"></span>
+      </div>
+      <div class="exlist" id="exList"></div>
     </section>
   </main>
 </div>
@@ -1453,9 +1472,18 @@ async function loadData(){
     let signals = [], slog = [];
     try { signals = await fetchAll("keyword_signals"); } catch(e){}
     try { slog    = await fetchAll("keyword_search_log", q=>q.order("week")); } catch(e){}
+    // 제외 키워드 — 매칭이 단순 부분일치라 짧은 키워드가 엉뚱한 상품에 다 걸린다
+    // ('삼' → 금산인삼 스지도가니탕, '환' → 염경환의 차돌박이).
+    // 수집기도 같은 목록을 보고 애초에 매칭하지 않지만, 방금 × 를 누른 것은
+    // 다음 10시 루틴까지 DB 에 남아 있으므로 화면에서도 걸러낸다.
+    // 표가 없으면(마이그레이션 전) 빈 배열 — 전과 똑같이 동작한다.
+    let excl = [];
+    try { excl = await fetchAll("keyword_excluded", q=>q.order("keyword")); } catch(e){}
+    const exSet = new Set((excl||[]).map(r=>r.keyword));
     // 키워드 그룹핑
     const groups = {};
     (km||[]).forEach(r=>{
+      if (exSet.has(r.keyword)) return;
       (groups[r.keyword] = groups[r.keyword] || {keyword:r.keyword, search:r.search||0, comp:r.comp, broadcasts:[]})
         .broadcasts.push({date:r.date,wday:r.wday,time:r.time||"",channel:r.channel,product:r.product});
     });
@@ -1463,15 +1491,15 @@ async function loadData(){
       .sort((a,b)=> b.count-a.count || (b.search||0)-(a.search||0));
     const signalMap = {}; (signals||[]).forEach(s=>{ signalMap[s.keyword] = s; });
     return { generatedAt:"(Supabase)", schedule:sched||[], keywords,
-             signals:signalMap, searchLog:slog||[] };
+             signals:signalMap, searchLog:slog||[], excluded:excl||[] };
   } else {
-    const fallback = {generatedAt:"(데이터 없음)", schedule:[], keywords:[], signals:{}, searchLog:[]};
+    const fallback = {generatedAt:"(데이터 없음)", schedule:[], keywords:[], signals:{}, searchLog:[], excluded:[]};
     // data.json 을 먼저 본다 (--full 로 만든 전체 주차가 여기 들어온다).
     // file:// 로 열면 fetch 가 막히므로 인라인 __PREVIEW_DATA 로 떨어진다.
     let d = null;
     try { d = await (await fetch("data.json")).json(); } catch(e){}
     if (!d && window.__PREVIEW_DATA) d = window.__PREVIEW_DATA;
-    return d ? {signals:{}, searchLog:[], ...d} : fallback;
+    return d ? {signals:{}, searchLog:[], excluded:[], ...d} : fallback;
   }
 }
 
@@ -1632,9 +1660,13 @@ function renderKeywords(){
         <th class="c">날짜</th><th class="c">요일</th><th class="c">시간</th><th class="c">채널</th><th>제품명</th>
       </tr></thead><tbody>${rows}</tbody></table></div>`
       : `<div class="empty">고른 기간에 방송이 없습니다.</div>`;
+    // × 는 관리자에게만. 공용 화면이라 회원이 누르면 전원에게서 사라진다.
+    const xbtn = IS_ADMIN
+      ? `<button class="kwx" title="이 키워드를 목록에서 빼기" data-kwx="${esc(k.keyword)}">×</button>`
+      : "";
     return `<details class="kw"><summary>
         <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
-        <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span></div>
+        <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span>${xbtn}</div>
         <div class="num">${Number(k.search||0).toLocaleString()}</div>
         <div class="num">${fmtComp(k.comp)}</div>
       </summary>
@@ -1645,6 +1677,79 @@ function renderKeywords(){
     `${list.length}개 키워드` + (list.length ? ` · 기간 내 방송 ${nz}개` : "");
   updateSortHeaders();
 }
+
+// ---------- 키워드 제외 (관리자) ----------
+// 왜 필요한가
+//   키워드×방송 매칭은 단순 부분일치다. 한국어는 단어 경계가 없어서
+//   짧은 키워드가 엉뚱한 상품에 다 걸린다 —
+//     삼 → 금산인삼 스지도가니탕 · 삼육두유      환 → 염경환의 차돌박이
+//     위 → 스위트칠리 · 트위스트락 냄비          효모 → 맥주효모 샴푸
+//   길어도 '성분·제품'이 아니면 소싱에 못 쓴다 (관절 · 선물세트 · 뷰티).
+//   어떤 것을 뺄지는 공식으로 안 나온다 — 관절은 빼고 콘드로이친은 둬야 하고,
+//   효모는 빼지만 효소는 554건짜리 진짜 키워드다. 그래서 사람이 보고 고른다.
+//
+// 어디에 쌓이는가
+//   Supabase keyword_excluded. 다음 10시 루틴이 sync_excluded.py 로 받아
+//   제외키워드.txt 에 떠두고, build_final.py 가 매칭 자체를 건너뛴다.
+//   그래서 엑셀·data.json·DB 가 다음 회차부터 깨끗해진다.
+//   지금 화면에서는 아래에서 바로 지워 보여준다 (루틴을 기다리지 않게).
+async function kwExclude(keyword){
+  if (!IS_ADMIN) return;
+  if (!confirm(`'${keyword}' 를 홈쇼핑 키워드 목록에서 뺍니다.\n\n`
+             + `모든 회원 화면에서 사라집니다.\n`
+             + `관리자 탭 > 제외한 키워드 에서 되돌릴 수 있습니다.`)) return;
+  try{
+    const { error } = await sb.from("keyword_excluded")
+      .insert({ keyword, reason: "웹앱에서 제외" });
+    // 이미 들어 있으면(23505) 성공으로 본다 — 결과가 같다
+    if (error && error.code !== "23505") throw error;
+  }catch(e){
+    alert("제외하지 못했습니다: " + (e.message || e)
+        + "\n\nmigration_keyword_excluded.sql 을 아직 안 돌렸을 수 있습니다.");
+    return;
+  }
+  DATA.keywords = (DATA.keywords||[]).filter(k=>k.keyword !== keyword);
+  DATA.excluded = (DATA.excluded||[]).concat([{keyword, reason:"웹앱에서 제외"}]);
+  renderKeywords();
+  renderExcluded();
+}
+
+async function kwUnexclude(keyword){
+  if (!IS_ADMIN) return;
+  try{
+    const { error } = await sb.from("keyword_excluded").delete().eq("keyword", keyword);
+    if (error) throw error;
+  }catch(e){
+    alert("되돌리지 못했습니다: " + (e.message || e));
+    return;
+  }
+  DATA.excluded = (DATA.excluded||[]).filter(r=>r.keyword !== keyword);
+  renderExcluded();
+  // 방송 목록은 DB 에서 다시 받아야 돌아온다. 과거 행은 수집기가 이미 지웠을 수
+  // 있으므로(upload_to_supabase.purge_excluded), 다음 10시 루틴에서 다시 쌓인다.
+  alert(`'${keyword}' 를 되돌렸습니다.\n\n`
+      + `방송 목록은 다음 10시 루틴에서 다시 채워집니다.`);
+}
+
+function renderExcluded(){
+  const el = document.getElementById("exList");
+  if (!el) return;
+  const rows = (DATA.excluded||[]).slice().sort((a,b)=>a.keyword.localeCompare(b.keyword,"ko"));
+  document.getElementById("exCount").textContent = rows.length ? `${rows.length}종` : "";
+  el.innerHTML = rows.length
+    ? rows.map(r=>`<span class="extag"><b>${esc(r.keyword)}</b>`
+        + (r.reason ? `<span class="exwhy">${esc(r.reason)}</span>` : "")
+        + `<button data-exun="${esc(r.keyword)}">되돌리기</button></span>`).join("")
+    : `<div class="empty">제외한 키워드가 없습니다. 홈쇼핑 키워드 탭에서 키워드 옆 × 를 누르면 여기에 쌓입니다.</div>`;
+}
+
+// summary 안의 × 는 그냥 누르면 details 가 펼쳐진다. 그래서 기본동작을 막는다.
+document.addEventListener("click", e=>{
+  const x = e.target.closest("[data-kwx]");
+  if (x){ e.preventDefault(); e.stopPropagation(); kwExclude(x.dataset.kwx); return; }
+  const u = e.target.closest("[data-exun]");
+  if (u){ e.preventDefault(); kwUnexclude(u.dataset.exun); }
+});
 
 // ---------- 분석 (A 편성증가 · B 신규편성 · C 선점구간) ----------
 // 주차는 그 주 월요일로 묶는다. 편성표에 미래 7일이 섞여 있으므로
@@ -2697,7 +2802,7 @@ function showTab(name){
   });
   document.querySelectorAll("nav.tabs button[data-tab]").forEach(x=>
     x.classList.toggle("active", x.dataset.tab===name));
-  if(name==="admin") loadMembers();
+  if(name==="admin"){ loadMembers(); renderExcluded(); }
   // 이미 그려둔 표는 다시 그리지 않는다 — 펼쳐둔 키워드가 접히지 않게
   if(name==="keyword" && !KD_DONE) renderKeyword();
   uiSave();
