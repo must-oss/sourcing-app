@@ -1420,9 +1420,9 @@
         </table>
       </div>
 
-      <!-- 제외한 키워드 — 홈쇼핑 키워드 탭의 × 로 쌓인다 -->
-      <div class="meta" style="margin-top:26px">제외한 키워드 — 홈쇼핑 키워드 탭에서 안 보이게 한 것입니다.
-        <span class="qmark" data-tip="키워드와 방송을 잇는 매칭은 제품명에 키워드가 들어있는지만 봅니다. 한국어는 띄어쓰기가 없어서 짧은 키워드가 엉뚱한 상품에 걸립니다 — '삼'은 금산인삼 스지도가니탕과 삼육두유에, '환'은 염경환의 차돌박이에 걸립니다. 그런 것을 여기서 걸러냅니다. 되돌리면 방송 목록은 다음 10시 루틴에서 다시 채워집니다.">?</span>
+      <!-- 제외한 키워드 — 홈쇼핑 키워드 탭과 키워드 발굴 탭의 × 로 쌓인다 (한 목록) -->
+      <div class="meta" style="margin-top:26px">제외한 키워드 — 홈쇼핑 키워드 탭과 키워드 발굴 탭에서 안 보이게 한 것입니다.
+        <span class="qmark" data-tip="두 탭이 한 목록을 같이 씁니다. 홈쇼핑 키워드 탭에서 빼는 이유: 매칭은 제품명에 키워드가 들어있는지만 보는데 한국어는 띄어쓰기가 없어서 짧은 키워드가 엉뚱한 상품에 걸립니다 — '삼'은 금산인삼 스지도가니탕과 삼육두유에, '환'은 염경환의 차돌박이에 걸립니다. 키워드 발굴 탭에서 빼는 이유: 성분·제품이 아닌 것이 섞입니다 — 인물명(설인아), 유통사명(이마트트레이더스·아이허브). 한 목록이라 한쪽에서 빼면 반대쪽에서도 사라집니다. 원자료는 지우지 않으므로 되돌리고 새로고침하면 그대로 돌아옵니다.">?</span>
         <span class="count" id="exCount"></span>
       </div>
       <div class="exlist" id="exList"></div>
@@ -1472,10 +1472,16 @@ async function loadData(){
     let signals = [], slog = [];
     try { signals = await fetchAll("keyword_signals"); } catch(e){}
     try { slog    = await fetchAll("keyword_search_log", q=>q.order("week")); } catch(e){}
-    // 제외 키워드 — 매칭이 단순 부분일치라 짧은 키워드가 엉뚱한 상품에 다 걸린다
-    // ('삼' → 금산인삼 스지도가니탕, '환' → 염경환의 차돌박이).
-    // 수집기도 같은 목록을 보고 애초에 매칭하지 않지만, 방금 × 를 누른 것은
-    // 다음 10시 루틴까지 DB 에 남아 있으므로 화면에서도 걸러낸다.
+    // 제외 키워드 — 두 탭이 같은 목록을 쓴다 (2026-12-07).
+    //   홈쇼핑 키워드 탭에서 빼는 이유 : 매칭이 단순 부분일치라 짧은 키워드가
+    //     엉뚱한 상품에 다 걸린다 ('삼' → 금산인삼 스지도가니탕,
+    //     '환' → 염경환의 차돌박이). 또는 포괄어라 제품을 못 가리킨다(관절·홍삼).
+    //   키워드 발굴 탭에서 빼는 이유 : 성분·제품이 아니다 — 인물명(설인아),
+    //     유통사명(이마트트레이더스·아이허브).
+    // 목록을 나누지 않고 하나로 둔 이유: 뺄 때 사람이 두 탭을 같이 보고 고른다.
+    //   ⚠ 그래서 한쪽 사유로 뺀 것이 반대쪽에서도 사라진다. 누르기 전에
+    //     '방송 N회'와 '급등 배수'를 둘 다 확인할 것. 되돌리기는 관리자 탭.
+    // 수집기는 이 목록을 보지 않는다 — 원자료·편성표는 전부 남는다.
     // 표가 없으면(마이그레이션 전) 빈 배열 — 전과 똑같이 동작한다.
     let excl = [];
     try { excl = await fetchAll("keyword_excluded", q=>q.order("keyword")); } catch(e){}
@@ -1662,7 +1668,7 @@ function renderKeywords(){
       : `<div class="empty">고른 기간에 방송이 없습니다.</div>`;
     // × 는 관리자에게만. 공용 화면이라 회원이 누르면 전원에게서 사라진다.
     const xbtn = IS_ADMIN
-      ? `<button class="kwx" title="이 키워드를 목록에서 빼기" data-kwx="${esc(k.keyword)}">×</button>`
+      ? `<button class="kwx" title="이 키워드를 두 탭(홈쇼핑 키워드 · 키워드 발굴)의 목록에서 빼기" data-kwx="${esc(k.keyword)}">×</button>`
       : "";
     return `<details class="kw"><summary>
         <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
@@ -1685,18 +1691,41 @@ function renderKeywords(){
 //     삼 → 금산인삼 스지도가니탕 · 삼육두유      환 → 염경환의 차돌박이
 //     위 → 스위트칠리 · 트위스트락 냄비          효모 → 맥주효모 샴푸
 //   길어도 '성분·제품'이 아니면 소싱에 못 쓴다 (관절 · 선물세트 · 뷰티).
+//   키워드 발굴 탭에는 또 다른 종류가 섞인다 — 아이템스카우트가 네이버
+//   카테고리 귀속으로 키워드를 붙이기 때문에 인물명·유통사명이 영양제
+//   카테고리 명단에 올라온다. 설인아(칼륨 175위 · 검색 320,200 · 경쟁 0.000)가
+//   그 경우다. 검색량이 최상위권이라 오히려 제일 먼저 눈에 띈다.
 //   어떤 것을 뺄지는 공식으로 안 나온다 — 관절은 빼고 콘드로이친은 둬야 하고,
 //   효모는 빼지만 효소는 554건짜리 진짜 키워드다. 그래서 사람이 보고 고른다.
 //
 // 어디에 쌓이는가
-//   Supabase keyword_excluded. 다음 10시 루틴이 sync_excluded.py 로 받아
-//   제외키워드.txt 에 떠두고, build_final.py 가 매칭 자체를 건너뛴다.
-//   그래서 엑셀·data.json·DB 가 다음 회차부터 깨끗해진다.
-//   지금 화면에서는 아래에서 바로 지워 보여준다 (루틴을 기다리지 않게).
+//   Supabase keyword_excluded — 한 표를 두 탭이 같이 본다 (2026-12-07).
+//   ★ 수집기는 이 표를 보지 않는다. '안 보이게' 하는 것뿐이고
+//     편성표·hsmoa_keyword_matches·keyword_signals·엑셀은 전부 그대로 남는다.
+//     그래서 되돌리면 새로고침만으로 즉시 돌아온다.
+//   거르는 곳 : 홈쇼핑 키워드 탭의 '키워드별'·'분석'·급등 명단(DATA.keywords)
+//               키워드 발굴 탭의 목록·신규·급등 토글(DATA.signals)
+//   ⚠ 한 목록이라 한쪽 사유로 뺀 것이 반대쪽에서도 사라진다. 실제 사례:
+//       산사   홈쇼핑 사유 '주왕산사과 1건' → 발굴에서는 한방재료 rising 30,270
+//       정관장 발굴에서 빼면 홈쇼핑 방송 41건이 같이 사라진다
+//     사용자가 두 측면을 다 보고 고르기로 했다(2026-12-07). 그래서 scope 칸을
+//     두지 않았다 — 대신 확인창에 양쪽 수치를 같이 적는다.
+
+// DATA.excluded 에서 제외 키워드 집합을 만든다. loadData 의 지역 exSet 과 달리
+// 렌더 함수들이 아무 때나 쓸 수 있어야 해서 함수로 둔다.
+function kwExSet(){ return new Set((DATA.excluded||[]).map(r=>r.keyword)); }
+
 async function kwExclude(keyword){
   if (!IS_ADMIN) return;
-  if (!confirm(`'${keyword}' 를 홈쇼핑 키워드 목록에서 뺍니다.\n\n`
-             + `모든 회원 화면에서 사라집니다.\n`
+  // 확인창에 양쪽 수치를 같이 적는다 — 한 목록을 두 탭이 쓰므로
+  // 한쪽만 보고 누르면 반대쪽에서 멀쩡한 자료가 사라진다.
+  const hs = (DATA.keywords||[]).find(k=>k.keyword===keyword);
+  const sg = (DATA.signals||{})[keyword];
+  const mult = sg && sg.mult !== null && sg.mult !== undefined ? Number(sg.mult).toFixed(2) : "—";
+  if (!confirm(`'${keyword}' 를 두 탭의 목록에서 모두 뺍니다.\n\n`
+             + `· 홈쇼핑 키워드 : 방송 ${hs ? hs.count + "회" : "없음"}\n`
+             + `· 키워드 발굴   : ${sg ? `검색 ${Number(sg.search||0).toLocaleString()} · 배수 ${mult}` : "명단에 없음"}\n\n`
+             + `모든 회원 화면에서 사라집니다. 원자료는 지우지 않습니다.\n`
              + `관리자 탭 > 제외한 키워드 에서 되돌릴 수 있습니다.`)) return;
   try{
     const { error } = await sb.from("keyword_excluded")
@@ -1712,6 +1741,11 @@ async function kwExclude(keyword){
   DATA.excluded = (DATA.excluded||[]).concat([{keyword, reason:"웹앱에서 제외"}]);
   renderKeywords();
   renderExcluded();
+  // 발굴 탭도 같이 다시 그린다. DATA.signals 는 지우지 않는다 —
+  // kdNewExtras 가 '여기 있나'로 기준미달을 판단하기 때문에, 지우면 방금 뺀
+  // 키워드가 "검색량 모자람"이라는 엉뚱한 사유로 '기준 미달' 목록에 역류한다.
+  // 거르는 것은 kdBuild·kdNewWeek·kdNewExtras 가 kwExSet() 으로 한다.
+  if (Object.keys(DATA.signals||{}).length) renderKeyword();
 }
 
 async function kwUnexclude(keyword){
@@ -1725,10 +1759,13 @@ async function kwUnexclude(keyword){
   }
   DATA.excluded = (DATA.excluded||[]).filter(r=>r.keyword !== keyword);
   renderExcluded();
-  // 방송 목록은 DB 에서 다시 받아야 돌아온다. 과거 행은 수집기가 이미 지웠을 수
-  // 있으므로(upload_to_supabase.purge_excluded), 다음 10시 루틴에서 다시 쌓인다.
+  // 발굴 탭은 DATA.signals 를 지운 적이 없으므로 다시 그리면 바로 돌아온다.
+  if (Object.keys(DATA.signals||{}).length) renderKeyword();
+  // 방송 목록(DATA.keywords)은 제외할 때 배열에서 걸러냈으므로 새로고침해야 한다.
+  // 행 자체는 DB 에 그대로 있다 — 수집기는 제외 목록을 보지 않는다.
   alert(`'${keyword}' 를 되돌렸습니다.\n\n`
-      + `방송 목록은 다음 10시 루틴에서 다시 채워집니다.`);
+      + `키워드 발굴 탭에는 바로 돌아왔습니다.\n`
+      + `홈쇼핑 키워드 탭의 방송 목록은 새로고침하면 돌아옵니다.`);
 }
 
 function renderExcluded(){
@@ -1740,7 +1777,7 @@ function renderExcluded(){
     ? rows.map(r=>`<span class="extag"><b>${esc(r.keyword)}</b>`
         + (r.reason ? `<span class="exwhy">${esc(r.reason)}</span>` : "")
         + `<button data-exun="${esc(r.keyword)}">되돌리기</button></span>`).join("")
-    : `<div class="empty">제외한 키워드가 없습니다. 홈쇼핑 키워드 탭에서 키워드 옆 × 를 누르면 여기에 쌓입니다.</div>`;
+    : `<div class="empty">제외한 키워드가 없습니다. 홈쇼핑 키워드 탭 또는 키워드 발굴 탭에서 키워드 옆 × 를 누르면 여기에 쌓입니다.</div>`;
 }
 
 // summary 안의 × 는 그냥 누르면 details 가 펼쳐진다. 그래서 기본동작을 막는다.
@@ -2328,9 +2365,14 @@ function kdNewWeek(){
     else if (w === prev) prevS.add(r.keyword);
     else if (w < prev && w >= KD_FULL_FROM) older.add(r.keyword);
   });
+  // 제외 키워드는 신규로도 세지 않는다 (2026-12-07). 여기서 안 빼면
+  // 툴바의 '이번 주 신규 N' 버튼 숫자는 keyword_search_log 기준이라 그대로인데
+  // 표의 줄 수는 kdBuild 에서 걸러져 줄어들어, 둘이 어긋난다.
+  const ex = kwExSet();
   const out = { cur, prev, set:new Set(), back:new Set(), rows:[] };
   for (const kw of Object.keys(curM)){
     if (prevS.has(kw)) continue;
+    if (ex.has(kw)) continue;
     out.set.add(kw);
     if (older.has(kw)) out.back.add(kw);
     out.rows.push(curM[kw]);
@@ -2348,7 +2390,11 @@ const KD_NEAR_COMP   = 0.7;    // 그 사이가 '휴면' 구간 — 조금만 �
 function kdNewExtras(nw){
   const have = DATA.signals || {};
   const cv = r => { const v = parseFloat(r.comp); return isNaN(v) ? null : v; };
-  const outs = nw.rows.filter(r => !have[r.keyword]);
+  // 제외 키워드는 '기준 미달'로도 적지 않는다 (2026-12-07). have 는 keyword_signals
+  // 유무로 판단하는데, 뺀 키워드는 거기 그대로 남아 있으므로 지금은 안 걸린다.
+  // 그래도 명시해 둔다 — 나중에 누가 kwExclude 에서 DATA.signals 를 지우면
+  // 뺀 키워드가 "검색량 모자람"이라는 엉뚱한 사유로 여기 역류한다.
+  const outs = nw.rows.filter(r => !have[r.keyword] && !kwExSet().has(r.keyword));
   const near = r => (r.search||0) >= KD_NEAR_SEARCH && (cv(r)===null || cv(r) <= KD_NEAR_COMP);
   const by = (a,b) => (b.search||0) - (a.search||0);
   return { near: outs.filter(near).sort(by), rest: outs.filter(r => !near(r)).sort(by), all: outs };
@@ -2407,6 +2453,15 @@ function kdBadge(r){
        + 'color:var(--brand);font-weight:700">' + ic + '</span>').join('');
 }
 
+// 발굴 탭의 × — 홈쇼핑 키워드 탭과 같은 버튼·같은 목록이다.
+// data-kwx 를 그대로 쓰므로 전역 클릭 핸들러가 kwExclude 를 불러준다.
+function kdX(keyword){
+  return IS_ADMIN
+    ? `<button class="kwx" title="이 키워드를 두 탭의 목록에서 빼기 (관리자 탭에서 되돌림)"
+         data-kwx="${esc(keyword)}">×</button>`
+    : "";
+}
+
 function kdBuild(){
   const w1thr = KD_W1_THR, multThr = KD_MULT_THR;
   const nw = kdNewWeek();
@@ -2421,7 +2476,12 @@ function kdBuild(){
     if (recent.length) bc[k.keyword] = recent;
   }
 
-  return Object.values(DATA.signals || {}).map(s => {
+  // 제외 키워드를 뺀다 (2026-12-07). 홈쇼핑 키워드 탭과 같은 목록이다.
+  // 전에는 여기서 안 걸렀다 — 홈쇼핑 탭에서 × 로 뺀 키워드가 발굴 탭에는
+  // 그대로 남아 있었다(산사). 발굴 탭에는 × 자체가 없어서 설인아처럼
+  // 방송 매칭이 0건인 키워드는 어느 화면에서도 뺄 방법이 없었다.
+  const ex = kwExSet();
+  return Object.values(DATA.signals || {}).filter(s => !ex.has(s.keyword)).map(s => {
     const act = s.months ? s.months.split(",").map(Number) : null;
     const st = kdStage(act, s.up1w, w1thr, multThr);
     // 월 라벨은 months_at(추이를 받은 날)으로 만든다. updated_at 으로 만들면 안 된다 —
@@ -2603,7 +2663,7 @@ function renderKeyword(){
     return `<details class="kw"><summary style="display:grid;grid-template-columns:${GRID};gap:6px;
         align-items:center;padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px">
       <div title="${esc(S.name)}">${S.icon}</div>
-      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}</div>
+      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}${kdX(r.keyword)}</div>
       <div class="num">${up(r.up1w)}</div><div class="num">${up(r.up1m)}</div>
       <div class="num">${up(r.up6m)}</div><div class="num">${up(r.up1y)}</div>
       <div class="num" title="${r.streak===null?'다음 주 수집부터 쌓입니다':'몇 주 연속 상승 명단에 있었나'}">
