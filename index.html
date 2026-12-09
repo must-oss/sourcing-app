@@ -133,6 +133,13 @@
   .kwx{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;
        line-height:1;padding:2px 6px;margin-left:6px;border-radius:5px;opacity:.45}
   .kwx:hover{background:#fdeaea;color:#c0392b;opacity:1}
+  /* 수집 ⭐ — 회원 누구나. ×(제외)와 달리 자기 화면에만 영향을 준다.
+     × 와 나란히 서므로 같은 크기·같은 위치 규칙을 쓴다. 담은 것(.on)은
+     흐리게 하지 않는다 — 켜진 게 한눈에 보여야 토글 필터를 안 눌러도 안다. */
+  .kws{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;
+       padding:2px 5px;margin-left:4px;border-radius:5px;opacity:.4}
+  .kws:hover{background:#fff7e0;opacity:1}
+  .kws.on{opacity:1}
   .exlist{display:flex;flex-wrap:wrap;gap:7px}
   .extag{display:inline-flex;align-items:center;gap:6px;background:#f1f3f7;
          border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 11px;font-size:12.5px}
@@ -322,11 +329,18 @@
           <input type="date" id="kwFrom" style="padding:7px 8px">
           <span style="color:var(--muted)">~</span>
           <input type="date" id="kwTo" style="padding:7px 8px">
+          <!-- 수집 토글 — 담은 것만 보기. 발굴 탭의 #kdSaveBtn 과 같은 목록이다.
+               렌더 쪽에서 글자·색을 넣으므로 여기는 비워 둔다. -->
+          <button type="button" id="kwSaveBtn" title="⭐로 담아둔 키워드만 보기"
+            style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+                   padding:5px 12px;font-size:13px;cursor:pointer"></button>
           <span class="count" id="kwCount"></span>
         </div>
         <div class="hint">💡 <b>키워드를 클릭</b>하면 해당 키워드가 들어간 <b>방송 편성 리스트</b>가 펼쳐집니다. (예정·지난 방송 날짜/시간/채널 확인)<br>
           <b>홈쇼핑 횟수</b>와 펼친 리스트는 위에서 고른 <b>기간 안의 방송만</b> 셉니다.
-          <b>검색수·경쟁강도는 기간과 무관한 현재값</b>이라 기간을 바꿔도 그대로입니다.</div>
+          <b>검색수·경쟁강도는 기간과 무관한 현재값</b>이라 기간을 바꿔도 그대로입니다.<br>
+          ⭐ <b>키워드 옆 ☆</b>를 누르면 <b>내 수집함</b>에 담깁니다. 위의 <b>⭐ 수집</b> 버튼으로 담은 것만 볼 수 있습니다.
+          <b>나만 보이며</b>, 다른 회원 화면은 그대로입니다. 키워드 발굴 탭과 같은 수집함을 씁니다.</div>
         <div class="kwhead">
           <div class="sortable active" data-sort="count" title="고른 기간 안에 방송된 횟수">홈쇼핑 <span class="arrow">↓</span></div>
           <div>키워드</div>
@@ -647,6 +661,11 @@
           style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
                  padding:5px 12px;font-size:13px;cursor:pointer"></button>
         <button type="button" id="kdSpikeBtn" title="지난달 검색량이 직전 3개월 평균의 2.5배 이상인 키워드만 보기"
+          style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+                 padding:5px 12px;font-size:13px;cursor:pointer"></button>
+        <!-- 수집 토글 — 홈쇼핑 키워드 탭의 #kwSaveBtn 과 같은 목록(내가 담은 것)이다.
+             신규·급등과 달리 배타가 아니다 — 그 둘과 겹쳐 쓸 수 있다('급등 중 내가 담은 것'). -->
+        <button type="button" id="kdSaveBtn" title="⭐로 담아둔 키워드만 보기"
           style="border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
                  padding:5px 12px;font-size:13px;cursor:pointer"></button>
         <span class="count" id="kdCount" style="margin-left:auto"></span>
@@ -1433,6 +1452,20 @@
         <span class="count" id="exCount"></span>
       </div>
       <div class="exlist" id="exList"></div>
+
+      <!-- 회원이 담은 키워드 — keyword_saved. 관리자는 읽기만 (RLS ks_admin_read) -->
+      <div class="meta" style="margin-top:26px">회원이 담은 키워드 — 각 회원이 ⭐로 담아둔 것입니다.
+        <span class="qmark" data-tip="수집(⭐)은 회원마다 따로입니다. 회원은 자기가 담은 것만 보고, 관리자만 전원 것을 여기서 봅니다. 읽기만 가능합니다 — 남의 수집함을 지우거나 고칠 수는 없습니다. 무엇에 관심이 몰리는지 보는 용도입니다. 제외(×)한 키워드를 누가 담아뒀다면 행은 남지만 화면에는 안 보입니다.">?</span>
+        <span class="count" id="ksCount"></span>
+      </div>
+      <div class="tablewrap">
+        <table id="savedTable">
+          <thead><tr>
+            <th>키워드</th><th class="c">인원</th><th>담은 회원</th>
+          </tr></thead>
+          <tbody><tr><td colspan="3" class="empty">관리자 탭을 열면 불러옵니다.</td></tr></tbody>
+        </table>
+      </div>
     </section>
   </main>
 </div>
@@ -1493,6 +1526,20 @@ async function loadData(){
     let excl = [];
     try { excl = await fetchAll("keyword_excluded", q=>q.order("keyword")); } catch(e){}
     const exSet = new Set((excl||[]).map(r=>r.keyword));
+    // 내가 담은 키워드 (수집함, 2026-12-09). 제외와 달리 회원마다 따로다.
+    //   ⚠ .eq("member_id", 내 id) 를 꼭 붙인다. 관리자에게는 RLS 가 전 회원 행을
+    //     열어주므로(ks_admin_read), 안 붙이면 남이 담은 것까지 내 ⭐로 켜진다.
+    // 표가 없으면(마이그레이션 전) 빈 배열 — ⭐ 버튼만 안 보이고 나머지는 그대로.
+    // 표가 없으면(마이그레이션 전) KW_SAVE_OK 가 false 로 남아 ⭐·토글이 아예
+    // 안 나온다. 그래야 누르고 나서 "relation does not exist" 를 보지 않는다.
+    let saved = [];
+    try {
+      const { data:{ user } } = await sb.auth.getUser();
+      if (user){
+        saved = await fetchAll("keyword_saved", q=>q.eq("member_id", user.id));
+        KW_SAVE_OK = true;
+      }
+    } catch(e){ KW_SAVE_OK = false; }
     // 키워드 그룹핑
     const groups = {};
     (km||[]).forEach(r=>{
@@ -1504,15 +1551,15 @@ async function loadData(){
       .sort((a,b)=> b.count-a.count || (b.search||0)-(a.search||0));
     const signalMap = {}; (signals||[]).forEach(s=>{ signalMap[s.keyword] = s; });
     return { generatedAt:"(Supabase)", schedule:sched||[], keywords,
-             signals:signalMap, searchLog:slog||[], excluded:excl||[] };
+             signals:signalMap, searchLog:slog||[], excluded:excl||[], saved:saved||[] };
   } else {
-    const fallback = {generatedAt:"(데이터 없음)", schedule:[], keywords:[], signals:{}, searchLog:[], excluded:[]};
+    const fallback = {generatedAt:"(데이터 없음)", schedule:[], keywords:[], signals:{}, searchLog:[], excluded:[], saved:[]};
     // data.json 을 먼저 본다 (--full 로 만든 전체 주차가 여기 들어온다).
     // file:// 로 열면 fetch 가 막히므로 인라인 __PREVIEW_DATA 로 떨어진다.
     let d = null;
     try { d = await (await fetch("data.json")).json(); } catch(e){}
     if (!d && window.__PREVIEW_DATA) d = window.__PREVIEW_DATA;
-    return d ? {signals:{}, searchLog:[], excluded:[], ...d} : fallback;
+    return d ? {signals:{}, searchLog:[], excluded:[], saved:[], ...d} : fallback;
   }
 }
 
@@ -1657,7 +1704,9 @@ function renderKeywords(){
   // DATA.keywords 를 직접 고치면 안 된다. 분석 뷰(anBuild)와 급등 명단이 같은 배열의
   // broadcasts 를 전 기간으로 읽으므로, 여기서 잘라버리면 그쪽 지표가 같이 망가진다.
   // 그래서 새 객체로 복사해서 쓴다.
-  const list=DATA.keywords.filter(k=>!q || k.keyword.toLowerCase().includes(q))
+  // ⭐ 수집 토글이 켜져 있으면 담은 것만. 기간·정렬은 그대로 적용된다.
+  const list=DATA.keywords.filter(k=>(!q || k.keyword.toLowerCase().includes(q))
+                                  && (!KW_SAVEDONLY || KW_SAVED.has(k.keyword)))
     .map(k=>{
       const bs=(k.broadcasts||[]).filter(b=>
         (!from || (b.date||"")>=from) && (!to || (b.date||"")<=to));
@@ -1679,15 +1728,23 @@ function renderKeywords(){
       : "";
     return `<details class="kw"><summary>
         <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
-        <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span>${xbtn}</div>
+        <div><span class="caret">▸</span><span class="name">${esc(k.keyword)}</span>${kwStar(k.keyword)}${xbtn}</div>
         <div class="num">${Number(k.search||0).toLocaleString()}</div>
         <div class="num">${fmtComp(k.comp)}</div>
       </summary>
       <div class="body">${body}</div></details>`;
-  }).join("") : `<div class="empty">결과 없음</div>`;
+  }).join("") : `<div class="empty">${KW_SAVEDONLY
+      ? "담아둔 키워드가 없습니다. 키워드 옆 ☆ 를 눌러 담으세요." : "결과 없음"}</div>`;
   const nz = list.filter(k=>k.count).length;
+  // 담은 것만 볼 때, 줄 수가 담은 수보다 적을 수 있다 — 이 탭 명단에 없는
+  // 키워드(발굴 탭에서만 담은 것·제외된 것)는 여기 안 나온다. 그걸 적어준다.
+  // 검색어가 걸려 있으면 그것 때문에 줄어든 것과 구분이 안 되니 세지 않는다.
+  const hidden = (KW_SAVEDONLY && !q) ? KW_SAVED.size - list.length : 0;
   document.getElementById("kwCount").textContent =
-    `${list.length}개 키워드` + (list.length ? ` · 기간 내 방송 ${nz}개` : "");
+    (KW_SAVEDONLY ? "⭐ 담은 " : "") + `${list.length}개 키워드`
+    + (list.length ? ` · 기간 내 방송 ${nz}개` : "")
+    + (hidden > 0 ? ` · ${hidden}종은 이 탭 명단 밖` : "");
+  kwPaintSaveBtn();
   updateSortHeaders();
 }
 
@@ -1787,10 +1844,114 @@ function renderExcluded(){
     : `<div class="empty">제외한 키워드가 없습니다. 홈쇼핑 키워드 탭 또는 키워드 발굴 탭에서 키워드 옆 × 를 누르면 여기에 쌓입니다.</div>`;
 }
 
+// ---------- 키워드 수집 ⭐ (회원별) ----------
+// 제외(×)와 무엇이 다른가
+//   제외  공용 1개 목록 · 관리자만 · 전 회원 화면에서 사라진다
+//   수집  회원마다 따로  · 누구나   · 자기 화면에만 보인다
+// 두 탭(홈쇼핑 키워드 · 키워드 발굴)이 같은 목록을 쓴다. 제외와 달리
+// 양쪽에 피해가 없다 — 담아도 남의 화면은 그대로다. 그래서 확인창이 없다.
+// 관리자는 전 회원 것을 관리자 탭에서 읽을 수 있다 (RLS ks_admin_read).
+let KW_SAVE_OK = false;             // keyword_saved 표가 있나 (마이그레이션 전이면 false)
+let KW_SAVED = new Set();           // 내가 담은 키워드
+let KW_SAVEDONLY = false;           // 홈쇼핑 키워드 탭 토글
+let KD_SAVEDONLY = false;           // 키워드 발굴 탭 토글
+
+// summary 안에 들어가는 ⭐ 버튼. 표가 없거나 미리보기 모드면 아무것도 안 그린다.
+function kwStar(keyword){
+  if (!KW_SAVE_OK) return "";
+  const on = KW_SAVED.has(keyword);
+  return `<button class="kws${on?" on":""}" data-kws="${esc(keyword)}"
+    title="${on?"수집 해제 — 내 수집함에서 뺍니다":"이 키워드를 내 수집함에 담기 (나만 보입니다)"}"
+    >${on?"⭐":"☆"}</button>`;
+}
+
+async function kwToggleSave(keyword){
+  if (!KW_SAVE_OK || !CONFIGURED) return;
+  const { data:{ user } } = await sb.auth.getUser();
+  if (!user) return;
+  const on = KW_SAVED.has(keyword);
+  if (on){
+    const { error } = await sb.from("keyword_saved").delete()
+      .eq("member_id", user.id).eq("keyword", keyword);
+    if (error){ alert("수집 해제 실패: " + error.message); return; }
+    KW_SAVED.delete(keyword);
+  } else {
+    // 담은 그 시점의 수치를 같이 떠둔다 — 나중에 "담을 때 3,000 이었는데 지금
+    // 9,000" 같은 비교가 되게. 지금 화면에 쓰지는 않고 쌓아두기만 한다.
+    // 홈쇼핑 탭에만 있는 키워드(hs)와 발굴 탭에만 있는 키워드(sg)가 둘 다 있어서
+    // 양쪽을 다 본다 — 설인아는 hs 가 없고, 방송만 있는 키워드는 sg 가 없다.
+    const hs = (DATA.keywords||[]).find(k=>k.keyword===keyword);
+    const sg = (DATA.signals||{})[keyword];
+    const pick = (a,b) => (a!==null && a!==undefined) ? a : ((b!==null && b!==undefined) ? b : null);
+    const snap = {
+      at:     new Date().toISOString().slice(0,10),
+      count:  hs ? hs.count : null,                      // 방송 회수 (전 기간)
+      search: pick(sg && sg.search, hs && hs.search),
+      comp:   pick(sg && sg.comp,   hs && hs.comp),
+      mult:   sg ? pick(sg.mult, null) : null
+    };
+    const { error } = await sb.from("keyword_saved")
+      .insert({ member_id:user.id, keyword, snap });
+    if (error){ alert("수집 담기 실패: " + error.message); return; }
+    KW_SAVED.add(keyword);
+  }
+  // 표를 통째로 다시 그리면 펼쳐둔 키워드가 접힌다. ⭐는 자주 누르는 버튼이라
+  // 그 비용이 크다 — 그래서 눌린 버튼만 자리에서 바꾼다.
+  // data-kws 값으로 직접 비교한다. 선택자로 찾으면 키워드에 따옴표가 섞일 때
+  // 깨지는데, esc() 는 따옴표를 바꾸지 않아서 그 위험이 실제로 있다.
+  document.querySelectorAll("[data-kws]").forEach(b=>{
+    if (b.dataset.kws !== keyword) return;
+    const now = KW_SAVED.has(keyword);
+    b.textContent = now ? "⭐" : "☆";
+    b.classList.toggle("on", now);
+    b.title = now ? "수집 해제 — 내 수집함에서 뺍니다"
+                  : "이 키워드를 내 수집함에 담기 (나만 보입니다)";
+  });
+  // 담은 것만 보는 중이라면 줄이 빠져야 하므로 그때는 다시 그린다.
+  if (KW_SAVEDONLY) renderKeywords(); else kwPaintSaveBtn();
+  if (Object.keys(DATA.signals||{}).length){
+    if (KD_SAVEDONLY) renderKeyword(); else kdPaintSaveBtn();
+  }
+}
+
+// 토글 버튼의 글자·색. 담은 수가 0이면 눌러도 빈 표라서 잠근다.
+function kwPaintSaveBtn(){
+  const b = document.getElementById("kwSaveBtn");
+  if (!b) return;
+  b.hidden = !KW_SAVE_OK;
+  if (!KW_SAVE_OK) return;
+  paintToggle(b, KW_SAVEDONLY, `⭐ 수집 ${KW_SAVED.size}`, KW_SAVED.size === 0,
+    KW_SAVED.size ? "내가 ⭐로 담아둔 키워드만 보기 (나만 보입니다)"
+                  : "키워드 옆 ☆ 를 누르면 여기에 쌓입니다");
+}
+function kdPaintSaveBtn(){
+  const b = document.getElementById("kdSaveBtn");
+  if (!b) return;
+  b.hidden = !KW_SAVE_OK;
+  if (!KW_SAVE_OK) return;
+  paintToggle(b, KD_SAVEDONLY, `⭐ 수집 ${KW_SAVED.size}`, KW_SAVED.size === 0,
+    KW_SAVED.size ? "내가 ⭐로 담아둔 키워드만 보기. 신규·급등과 겹쳐 쓸 수 있습니다"
+                  : "키워드 옆 ☆ 를 누르면 여기에 쌓입니다");
+}
+// 발굴 탭의 신규·급등 버튼이 쓰는 칠하기와 같은 규칙. 거기 코드를 함수로 뺀 것이다.
+function paintToggle(b, on, label, lock, tip){
+  b.textContent = label;
+  b.disabled = lock;
+  b.style.opacity = lock ? "0.45" : "1";
+  b.style.cursor  = lock ? "default" : "pointer";
+  b.style.borderColor = on ? "var(--brand)" : "var(--line)";
+  b.style.background  = on ? "var(--band)"  : "#fff";
+  b.style.color       = on ? "var(--brand)" : "var(--muted)";
+  b.style.fontWeight  = on ? "600" : "400";
+  b.title = tip;
+}
+
 // summary 안의 × 는 그냥 누르면 details 가 펼쳐진다. 그래서 기본동작을 막는다.
 document.addEventListener("click", e=>{
   const x = e.target.closest("[data-kwx]");
   if (x){ e.preventDefault(); e.stopPropagation(); kwExclude(x.dataset.kwx); return; }
+  const s = e.target.closest("[data-kws]");
+  if (s){ e.preventDefault(); e.stopPropagation(); kwToggleSave(s.dataset.kws); return; }
   const u = e.target.closest("[data-exun]");
   if (u){ e.preventDefault(); kwUnexclude(u.dataset.exun); }
 });
@@ -2543,6 +2704,7 @@ function kdRenderStages(counts){
 
 function renderKeyword(){
   const el = document.getElementById("kdBody");
+  kdPaintSaveBtn();          // 아래 early return 으로 빠질 때도 버튼은 제대로 둔다
   if (!DATA.signals || !Object.keys(DATA.signals).length){
     document.getElementById("kdMeta").textContent = "";
     el.innerHTML = `<div class="hint" style="border-color:var(--warn)">
@@ -2561,11 +2723,14 @@ function renderKeyword(){
 
   const nw = kdNewWeek();
   // 검색어·카테고리·검색량·경쟁은 어느 모드에서나 그대로 적용한다.
+  // ⭐ 수집은 여기에 넣는다 — 신규·급등과 배타가 아니라 겹쳐 쓸 수 있게.
+  // '급등 중 내가 담은 것'이 바로 나온다.
   const pass = r =>
          (!q || r.keyword.toLowerCase().includes(q))
       && (!cat || r.cat === cat)
       && (r.search || 0) >= minS
-      && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC);
+      && (r.comp === null || r.comp === undefined || parseFloat(r.comp) <= maxC)
+      && (!KD_SAVEDONLY || KW_SAVED.has(r.keyword));
   // 신규만 볼 때는 단계 접힘을 푼다 — 안 그러면 신규인 ➖(변화 없음) 행이 빠져서
   // 버튼에 적힌 수와 표의 줄 수가 어긋난다.
   // 신규·급등 모드에서는 단계 접힘을 푼다 — 안 그러면 ➖(정체·하락) 인 행이 빠져서
@@ -2574,8 +2739,11 @@ function renderKeyword(){
   //   flat 이 0 이다. 지금은 접힘을 풀어도 결과가 같다. 그래도 푸는 이유는
   //   '지난달 급등 + 3개월 배수는 아직 1 미만' 조합이 실제로 생기기 때문이다 —
   //   우로비콘이 9월 시점에 정확히 그랬다 (급등 2.95 · 배수 1.09 → flat).
+  // 수집만 볼 때도 단계 접힘을 푼다 — 담아둔 키워드가 ➖(정체) 단계라고
+  // 안 보이면 담은 뜻이 없다.
   const rows = all.filter(r => KD_NEWONLY   ? (r.isNew   && pass(r))
                              : KD_SPIKEONLY ? (r.isSpike && pass(r))
+                             : KD_SAVEDONLY ? pass(r)
                              : (!KD_OFF.has(r.stage) && pass(r)))
     .sort((a,b) => {
       const d = (kdVal(a,KD_SORT.field) - kdVal(b,KD_SORT.field)) * (KD_SORT.dir==="asc"?1:-1);
@@ -2590,7 +2758,7 @@ function renderKeyword(){
     + `<span style="color:var(--muted)">(나머지는 차트 수집 대기)</span>`;
   // '189개'만 적으면 무엇이 걸러진 건지 안 보인다 → 전체와 접혀서 숨은 수를 같이 적는다.
   // 접힘 수는 '단계만 접혀서 빠진 것'이다 (검색량·경쟁은 이미 통과한 행).
-  const folded = (KD_NEWONLY || KD_SPIKEONLY) ? 0
+  const folded = (KD_NEWONLY || KD_SPIKEONLY || KD_SAVEDONLY) ? 0
     : all.filter(r => KD_OFF.has(r.stage) && pass(r)).length;
   const newN = all.filter(r => r.isNew).length;
   const ex = nw ? kdNewExtras(nw) : null;
@@ -2612,8 +2780,28 @@ function renderKeyword(){
               + " · 지난달 " + r.act[12].toLocaleString() + " → 이번 주 " + (r.search||0).toLocaleString()).join("\n"))}"
               style="color:#c2410c;font-weight:600">· 필터로 ${spikeCut.length}종 가림</span>`
           : "")
+    : KD_SAVEDONLY
+    ? `⭐ 담은 것 중 <b>${rows.length}개</b>`
+      // 담은 키워드가 이 탭 명단(keyword_signals)에 없을 수 있다 — 방송만 있고
+      // 검색신호가 없는 키워드는 홈쇼핑 키워드 탭에서만 담긴다. 적어두지 않으면
+      // "분명히 담았는데 없다"가 된다.
+      + (() => {
+          // all 은 kdBuild 결과다 — 제외(×)된 것도 이미 빠져 있다. 그래서
+          // '검색신호 없음'과 '제외됨'을 한 번에 잡는다.
+          const here = new Set(all.map(r=>r.keyword));
+          const miss = [...KW_SAVED].filter(k => !here.has(k));
+          return miss.length
+            ? ` <span style="color:var(--muted)" title="${esc(miss.join(" · "))}">`
+              + `(담은 ${KW_SAVED.size}종 중 ${miss.length}종은 이 탭 명단에 없습니다 — `
+              + `검색신호가 없거나 제외된 키워드. 이름은 여기에 마우스를 올리면 나옵니다)</span>`
+            : ` <span style="color:var(--muted)">(담은 ${KW_SAVED.size}종)</span>`;
+        })()
     : `${all.length}종 중 <b>${rows.length}개</b>`
       + (folded ? ` <span style="color:var(--muted)">(단계 접힘 ${folded}종)</span>` : "");
+  // 신규·급등과 겹쳐 쓸 수 있으므로, 그 두 모드일 때도 수집 필터가 걸린 것을 적는다.
+  if (KD_SAVEDONLY && (KD_NEWONLY || KD_SPIKEONLY))
+    document.getElementById("kdCount").innerHTML +=
+      ` <span style="color:var(--brand);font-weight:600">· ⭐ 수집만</span>`;
 
   // 툴바 토글 — 신규가 없는 주에는 눌러도 소용없으니 끈 상태로 잠근다.
   const nb = document.getElementById("kdNewBtn");
@@ -2670,7 +2858,7 @@ function renderKeyword(){
     return `<details class="kw"><summary style="display:grid;grid-template-columns:${GRID};gap:6px;
         align-items:center;padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px">
       <div title="${esc(S.name)}">${S.icon}</div>
-      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}${kdX(r.keyword)}</div>
+      <div><span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}${kwStar(r.keyword)}${kdX(r.keyword)}</div>
       <div class="num">${up(r.up1w)}</div><div class="num">${up(r.up1m)}</div>
       <div class="num">${up(r.up6m)}</div><div class="num">${up(r.up1y)}</div>
       <div class="num" title="${r.streak===null?'다음 주 수집부터 쌓입니다':'몇 주 연속 상승 명단에 있었나'}">
@@ -2793,6 +2981,8 @@ async function startApp(userLabel, isAdmin){
   document.querySelectorAll(".admonly").forEach(d=>d.hidden = !isAdmin);
   IS_ADMIN = !!isAdmin;
   DATA = await loadData();
+  // 내가 담은 키워드를 집합으로 — 렌더가 매 줄마다 묻는다.
+  KW_SAVED = new Set((DATA.saved||[]).map(r=>r.keyword));
   renderMeta(); fillFilters();
   uiRestore();                                     // 지난번에 보던 조건·정렬·탭을 되살린다
   renderSchedule(); renderKeywords();
@@ -2869,7 +3059,7 @@ function showTab(name){
   });
   document.querySelectorAll("nav.tabs button[data-tab]").forEach(x=>
     x.classList.toggle("active", x.dataset.tab===name));
-  if(name==="admin"){ loadMembers(); renderExcluded(); }
+  if(name==="admin"){ loadMembers(); renderExcluded(); loadSavedAdmin(); }
   // 이미 그려둔 표는 다시 그리지 않는다 — 펼쳐둔 키워드가 접히지 않게
   if(name==="keyword" && !KD_DONE) renderKeyword();
   uiSave();
@@ -2912,6 +3102,50 @@ async function loadMembers(){
     if(error) alert("등급 변경 실패: "+error.message);
   });
 }
+// 회원이 담은 키워드 — 관리자만. RLS 의 ks_admin_read 가 전 회원 행을 열어준다.
+// 읽기 전용이다: 남의 수집함을 지우거나 고치는 버튼은 일부러 두지 않았다.
+// 키워드별로 묶어서 '몇 명이 담았나'를 먼저 보여준다 — 관심이 몰린 곳이 바로 보인다.
+async function loadSavedAdmin(){
+  const tb = document.querySelector("#savedTable tbody");
+  const cnt = document.getElementById("ksCount");
+  if (!tb) return;
+  if (!IS_ADMIN || !CONFIGURED){ tb.innerHTML = `<tr><td colspan="3" class="empty">—</td></tr>`; return; }
+  tb.innerHTML = `<tr><td colspan="3" class="empty">불러오는 중…</td></tr>`;
+  const [sv, mem] = await Promise.all([
+    sb.from("keyword_saved").select("member_id,keyword,created_at").order("created_at",{ascending:false}),
+    sb.from("members").select("id,name,email")
+  ]);
+  if (sv.error){
+    // 표가 아직 없을 때가 가장 흔하다 — migration_keyword_saved.sql 미실행.
+    tb.innerHTML = `<tr><td colspan="3" class="empty">불러오지 못했습니다: ${esc(sv.error.message)}
+      <br><span style="color:var(--muted)">migration_keyword_saved.sql 을 먼저 실행하세요.</span></td></tr>`;
+    cnt.textContent = "";
+    return;
+  }
+  const rows = sv.data || [];
+  const nameOf = {};
+  (mem.data||[]).forEach(m => nameOf[m.id] = m.name || m.email || "(이름없음)");
+  // 키워드 → 담은 사람들
+  const g = {};
+  rows.forEach(r => {
+    (g[r.keyword] = g[r.keyword] || []).push({
+      who: nameOf[r.member_id] || "(탈퇴 회원)",
+      at:  (r.created_at||"").slice(0,10)
+    });
+  });
+  const list = Object.entries(g)
+    .sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ko"));
+  cnt.textContent = rows.length
+    ? `${list.length}종 · ${rows.length}건 · 회원 ${new Set(rows.map(r=>r.member_id)).size}명`
+    : "";
+  tb.innerHTML = list.length ? list.map(([kw, ws]) => {
+    const who = ws.map(w => `${esc(w.who)} <span style="color:var(--muted)">${esc(w.at)}</span>`).join(" · ");
+    return `<tr><td><b>${esc(kw)}</b></td>`
+      + `<td class="c"${ws.length>1?' style="font-weight:700;color:var(--brand)"':''}>${ws.length}</td>`
+      + `<td style="font-size:12.5px">${who}</td></tr>`;
+  }).join("") : `<tr><td colspan="3" class="empty">회원이 담은 키워드가 없습니다.</td></tr>`;
+}
+
 async function setMemberStatus(id, status){
   const {error}=await sb.from("members").update({status}).eq("id",id);
   if(error){ alert("변경 실패: "+error.message); return; }
@@ -2939,6 +3173,15 @@ document.getElementById("kdSpikeBtn").onclick = () => {
   KD_SPIKEONLY = !KD_SPIKEONLY;
   if (KD_SPIKEONLY) KD_NEWONLY = false;
   renderKeyword();
+};
+// 수집 토글 — 신규·급등을 끄지 않는다. 겹쳐 쓸 수 있는 필터다.
+document.getElementById("kdSaveBtn").onclick = () => {
+  KD_SAVEDONLY = !KD_SAVEDONLY;
+  renderKeyword();
+};
+document.getElementById("kwSaveBtn").onclick = () => {
+  KW_SAVEDONLY = !KW_SAVEDONLY;
+  renderKeywords();
 };
 ["kdCat","kdSearch","kdComp"].forEach(id=>
   document.getElementById(id).addEventListener("change",renderKeyword));
