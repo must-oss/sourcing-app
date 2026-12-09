@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SellerDeck · 셀러덱</title>
+<!-- 브라우저 탭 아이콘. 파일을 따로 두지 않고 data URI 로 박아 넣는다 —
+     make_deploy.py 가 index.html·install.html·zip 만 배포 폴더로 옮기므로,
+     favicon.svg 를 파일로 두면 배포 스크립트도 같이 고쳐야 한다.
+     색 #047750 은 사용자가 준 아이콘에서 뽑은 값이다(브랜드색 #0d8c61 보다 진하다).
+     원본은 사각형 안이 비어 있는데, 16px 탭에서는 선이 배경에 묻혀 안 보인다.
+     그래서 꽉 찬 초록 바탕 + 흰 꺾은선으로 바꿨다. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20x='3'%20y='3'%20width='94'%20height='94'%20rx='14'%20fill='%23047750'/%3E%3Cpath%20d='M12%2076%2042%2050%2061%2060%2089%2028'%20fill='none'%20stroke='%23fff'%20stroke-width='9'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#f7f8fa; --card:#fff; --ink:#16191f; --muted:#70757e; --line:#e8eaee;
